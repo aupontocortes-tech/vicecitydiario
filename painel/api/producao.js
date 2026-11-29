@@ -60,7 +60,23 @@ export default async function handler(req, res) {
       const r = await fetch(api(PASTA) + '?ref=main', { headers: headersGithub(token) });
       if (r.status === 404) return resp(res, 200, { videos: [] });
       const arr = (await r.json()).filter((f) => f.name.endsWith('.json'));
-      const videos = (await Promise.all(arr.map((f) => ler(token, f.name.slice(0, -5)).then((c) => c && c.d).catch(() => null)))).filter(Boolean);
+      const videos = (await Promise.all(arr.map((f) => ler(token, f.name.slice(0, -5)).then(async (c) => {
+        if (!c) return null;
+        const d = c.d;
+        if (d.pedirPublicar && !d.link) { // publicação rodou? pega o link do arquivo de publicados
+          const pr = await fetch(api(`naruto/publicados/${d.id}.json`) + '?ref=main', { headers: headersGithub(token) });
+          if (pr.ok) {
+            const pj = JSON.parse(Buffer.from((await pr.json()).content, 'base64').toString('utf8'));
+            const vid = pj.video_id || (pj.link || '').split('/').pop();
+            if (vid) {
+              d.link = pj.link || 'https://youtu.be/' + vid; d.etapa = 'publicado'; d.pedirPublicar = false;
+              d.log.push({ txt: 'Publicado no YouTube', ok: true, hora: hora() });
+              await gravar(token, d.id, d, c.sha, 'Produção: publicado ' + d.id).catch(() => {});
+            }
+          }
+        }
+        return d;
+      }).catch(() => null)))).filter(Boolean);
       videos.sort((a, b) => String(b.criado || '').localeCompare(String(a.criado || '')));
       return resp(res, 200, { videos });
     }
@@ -85,7 +101,11 @@ export default async function handler(req, res) {
     else if (a === 'aprovar') fn = (d) => { d.aprovado = true; if (d.etapa === 'roteiro') d.etapa = 'aprovado'; d.log.push({ txt: 'Roteiro aprovado por você', ok: true, hora: hora() }); };
     else if (a === 'feedback') fn = (d) => { d.feedback.push({ txt: String(b.txt || '').slice(0, 800), cena: b.cena || null, hora: hora(), feito: false }); };
     else if (a === 'liberar') fn = (d) => { d.aguardando = ''; d.liberado = true; d.log.push({ txt: 'Você liberou: pode seguir', ok: true, hora: hora() }); };
-    else if (a === 'publicar') fn = (d) => { d.aprovadoFinal = true; d.pedirPublicar = true; d.log.push({ txt: 'Você aprovou o vídeo final', ok: true, hora: hora() }); };
+    else if (a === 'publicar') {
+      const dr = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/naruto_publicar.yml/dispatches`, { method: 'POST', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { video: id } }) });
+      if (!dr.ok) return resp(res, 500, { erro: 'não consegui iniciar a publicação (' + dr.status + ')' });
+      fn = (d) => { d.aprovadoFinal = true; d.pedirPublicar = true; d.log.push({ txt: 'Publicando agora…', ok: false, hora: hora() }); };
+    }
     else if (a === 'pendencia') fn = (d) => { const p = d.pendencias[b.i]; if (p) p.ok = !!b.ok; };
     else if (a === 'upload') {
       const nome = String(b.nome || 'arquivo').replace(/[^\w.\-]/g, '_').slice(-60);
