@@ -112,20 +112,12 @@ const CANAIS = {
   },
   ms: {
     id: 'ms',
-    nome: 'Mente Secreta',
+    nome: 'Análise Shinobi',
     repo: 'mentesecreta',
     channelId: process.env.MS_CHANNEL_ID || 'UCyR9GXiWtZCoHhvhrJZoUzQ',
-    horarios: ['19h'],
+    horarios: ['7h'],
     arquivoInicial: ARQUIVO_MS,
-    rotinas: [
-      {
-        // Este canal não usa rotina do Claude: o botão dispara o GitHub Actions (publica na hora)
-        tipo: 'psicologia',
-        github: { workflow: 'publicar.yml', inputs: { modo: 'agora' } },
-        rotulo: 'publicar agora',
-        mensagem: '',
-      },
-    ],
+    rotinas: [], // publicação é automática (7h) pelo workflow naruto_publicar.yml
   },
   vf: {
     id: 'vf',

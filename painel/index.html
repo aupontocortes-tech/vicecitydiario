@@ -311,38 +311,39 @@
         var(--bg);
     }
 
-    /* Mente Secreta: preto, branco e roxo, sem mudar os botões */
+    /* Análise Shinobi: azul-marinho escuro, laranja e azul elétrico (sem vermelho) */
     body.canal-ms {
-      --bg: #07060b;
-      --bg-elev: #121018;
-      --bg-card: #18161f;
-      --rosa: #b794f6;
-      --ciano: #d6c7ff;
-      --amarelo: #f4f4f6;
-      --texto: #f7f7f8;
-      --texto-suave: #c8c4d4;
+      --bg: #070b16;
+      --bg-elev: #0e1426;
+      --bg-card: #131a30;
+      --rosa: #ff9a1a;
+      --ciano: #35c6ff;
+      --amarelo: #ffd23f;
+      --texto: #f4f6fb;
+      --texto-suave: #b4bdd6;
       --borda: rgba(255, 255, 255, 0.12);
       background:
-        radial-gradient(ellipse 70% 45% at 0% -10%, rgba(124, 92, 191, 0.28), transparent 55%),
-        #07060b;
-      color: #f7f7f8;
+        radial-gradient(ellipse 70% 45% at 0% -10%, rgba(255, 154, 26, 0.26), transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, rgba(53, 198, 255, 0.16), transparent 50%),
+        #070b16;
+      color: #f4f6fb;
     }
-    body.canal-ms .logo-sigla { box-shadow: 0 0 0 2px rgba(180, 20, 30, 0.7), 0 0 16px rgba(180, 20, 30, 0.35); }
-    body.canal-ms .brand h1 { color: #f7f7f8; }
-    body.canal-ms .brand p { color: #c8c4d4; }
+    body.canal-ms .logo-sigla { box-shadow: 0 0 0 2px rgba(255, 154, 26, 0.7), 0 0 16px rgba(53, 198, 255, 0.35); }
+    body.canal-ms .brand h1 { color: #f4f6fb; }
+    body.canal-ms .brand p { color: #b4bdd6; }
     body.canal-ms .btn-canal[aria-pressed="true"],
     body.canal-ms .btn-rosa {
-      background: #7c5cbf;
-      color: #fff;
+      background: #ff9a1a;
+      color: #111;
     }
     body.canal-ms .slot.proximo {
-      border-color: #a78bfa;
-      box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.35), 0 0 24px rgba(124, 92, 191, 0.2);
+      border-color: #ff9a1a;
+      box-shadow: 0 0 0 1px rgba(255, 154, 26, 0.35), 0 0 24px rgba(53, 198, 255, 0.18);
     }
-    body.canal-ms .slot.proximo .hora { color: #d6c7ff; }
+    body.canal-ms .slot.proximo .hora { color: #ffb84d; }
     body.canal-ms .banner-instalar {
-      border-color: rgba(167, 139, 250, 0.45);
-      background: linear-gradient(135deg, rgba(124, 92, 191, 0.22), rgba(255, 255, 255, 0.04));
+      border-color: rgba(255, 154, 26, 0.45);
+      background: linear-gradient(135deg, rgba(255, 154, 26, 0.2), rgba(255, 255, 255, 0.04));
     }
 
     /* Veil: cinza, preto e vermelho */
