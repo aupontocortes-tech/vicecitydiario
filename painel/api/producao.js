@@ -1,0 +1,108 @@
+/**
+ * Produção — Análise Shinobi. Um JSON por vídeo em naruto/producao/{id}.json (repo mentesecreta).
+ * GET  /api/producao            -> lista
+ * GET  /api/producao?id=X       -> um vídeo
+ * POST /api/producao {senha, acao, id, ...}
+ */
+import crypto from 'crypto';
+import { OWNER } from './canais.js';
+import { headersGithub } from './config.js';
+
+const REPO = 'mentesecreta', PASTA = 'naruto/producao';
+const api = (p) => `https://api.github.com/repos/${OWNER}/${REPO}/contents/${p}`;
+
+function resp(res, s, o) { res.setHeader('Cache-Control', 'no-store'); return res.status(s).json(o); }
+function senhaOk(a) {
+  const b = process.env.SENHA_PAINEL;
+  if (!b || typeof a !== 'string') return false;
+  const x = Buffer.from(a), y = Buffer.from(b), n = Math.max(x.length, y.length, 1);
+  const px = Buffer.alloc(n), py = Buffer.alloc(n); x.copy(px); y.copy(py);
+  return crypto.timingSafeEqual(px, py) && x.length === y.length;
+}
+async function lerBody(req) {
+  if (req.body != null) return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body;
+  const c = []; for await (const k of req) c.push(k); const raw = Buffer.concat(c).toString('utf8');
+  return raw ? JSON.parse(raw) : {};
+}
+async function ler(token, id) {
+  const r = await fetch(api(`${PASTA}/${id}.json`) + '?ref=main', { headers: headersGithub(token) });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('github ' + r.status);
+  const j = await r.json();
+  return { sha: j.sha, d: JSON.parse(Buffer.from(j.content, 'base64').toString('utf8')) };
+}
+async function gravar(token, id, d, sha, msg) {
+  const body = { message: msg, branch: 'main', content: Buffer.from(JSON.stringify(d, null, 1)).toString('base64') };
+  if (sha) body.sha = sha;
+  return fetch(api(`${PASTA}/${id}.json`), { method: 'PUT', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+async function mutar(token, id, fn, msg) {
+  for (let i = 0; i < 4; i++) {
+    const cur = await ler(token, id);
+    if (!cur) throw new Error('não existe');
+    const d = fn(cur.d) || cur.d;
+    const r = await gravar(token, id, d, cur.sha, msg);
+    if (r.ok) return d;
+    if (r.status !== 409 && r.status !== 422) throw new Error('github ' + r.status);
+  }
+  throw new Error('conflito');
+}
+const slug = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'video';
+const hora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+
+export default async function handler(req, res) {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) return resp(res, 500, { erro: 'sem token' });
+  try {
+    if (req.method === 'GET') {
+      const id = req.query.id;
+      if (id) { const c = await ler(token, String(id).replace(/[^\w-]/g, '')); return c ? resp(res, 200, c.d) : resp(res, 404, { erro: 'não achei' }); }
+      const r = await fetch(api(PASTA) + '?ref=main', { headers: headersGithub(token) });
+      if (r.status === 404) return resp(res, 200, { videos: [] });
+      const arr = (await r.json()).filter((f) => f.name.endsWith('.json'));
+      const videos = (await Promise.all(arr.map((f) => ler(token, f.name.slice(0, -5)).then((c) => c && c.d).catch(() => null)))).filter(Boolean);
+      videos.sort((a, b) => String(b.criado || '').localeCompare(String(a.criado || '')));
+      return resp(res, 200, { videos });
+    }
+    if (req.method !== 'POST') return resp(res, 405, { erro: 'método' });
+    const b = await lerBody(req);
+    if (!senhaOk(b.senha)) return resp(res, 401, { erro: 'senha errada' });
+    const id = String(b.id || '').replace(/[^\w-]/g, '');
+    const a = b.acao;
+    if (a === 'novo') {
+      const lista = await fetch(api(PASTA) + '?ref=main', { headers: headersGithub(token) });
+      const n = lista.ok ? (await lista.json()).length + 1 : 1;
+      const nid = String(n).padStart(2, '0') + '_' + slug(b.titulo);
+      const d = { id: nid, num: n, titulo: b.titulo || '', descricao: b.descricao || '', capaTexto: b.capaTexto || '', roteiro: b.roteiro || '',
+        aprovado: false, etapa: 'roteiro', pendencias: [], log: [{ txt: 'Vídeo criado', ok: true, hora: hora() }], storyboard: [], frames: [],
+        previewVideo: '', aguardando: '', feedback: [], liberado: false, aprovadoFinal: false, pedirPublicar: false, publicar7h: true, link: '', criado: new Date().toISOString() };
+      const r = await gravar(token, nid, d, null, 'Produção: novo vídeo ' + nid);
+      return r.ok ? resp(res, 200, d) : resp(res, 500, { erro: 'falhou ao gravar' });
+    }
+    if (!id) return resp(res, 400, { erro: 'sem id' });
+    let fn;
+    if (a === 'salvar') fn = (d) => { for (const k of ['titulo', 'descricao', 'capaTexto', 'roteiro', 'publicar7h']) if (k in b) d[k] = b[k]; };
+    else if (a === 'aprovar') fn = (d) => { d.aprovado = true; if (d.etapa === 'roteiro') d.etapa = 'aprovado'; d.log.push({ txt: 'Roteiro aprovado por você', ok: true, hora: hora() }); };
+    else if (a === 'feedback') fn = (d) => { d.feedback.push({ txt: String(b.txt || '').slice(0, 800), cena: b.cena || null, hora: hora(), feito: false }); };
+    else if (a === 'liberar') fn = (d) => { d.aguardando = ''; d.liberado = true; d.log.push({ txt: 'Você liberou: pode seguir', ok: true, hora: hora() }); };
+    else if (a === 'publicar') fn = (d) => { d.aprovadoFinal = true; d.pedirPublicar = true; d.log.push({ txt: 'Você aprovou o vídeo final', ok: true, hora: hora() }); };
+    else if (a === 'pendencia') fn = (d) => { const p = d.pendencias[b.i]; if (p) p.ok = !!b.ok; };
+    else if (a === 'upload') {
+      const nome = String(b.nome || 'arquivo').replace(/[^\w.\-]/g, '_').slice(-60);
+      const caminho = `naruto/uploads/${id}/${Date.now()}_${nome}`;
+      const r = await fetch(api(caminho), { method: 'PUT', headers: { ...headersGithub(token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Upload ' + nome, branch: 'main', content: b.base64 }) });
+      if (!r.ok) return resp(res, 500, { erro: 'upload falhou (arquivo grande demais? máx ~3 MB)' });
+      const d = await mutar(token, id, (d) => { d.pendencias.push({ texto: 'Enviado: ' + nome, ok: true, arquivo: caminho }); }, 'Produção: upload');
+      return resp(res, 200, d);
+    }
+    else if (a === 'apagar') {
+      const c = await ler(token, id); if (!c) return resp(res, 404, { erro: 'não existe' });
+      const r = await fetch(api(`${PASTA}/${id}.json`), { method: 'DELETE', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Produção: apagar ' + id, sha: c.sha, branch: 'main' }) });
+      return resp(res, r.ok ? 200 : 500, { ok: r.ok });
+    }
+    else return resp(res, 400, { erro: 'ação inválida' });
+    const d = await mutar(token, id, fn, `Produção ${id}: ${a}`);
+    return resp(res, 200, d);
+  } catch (e) { return resp(res, 500, { erro: String(e.message || e) }); }
+}
