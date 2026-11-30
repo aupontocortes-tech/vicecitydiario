@@ -78,13 +78,27 @@ export default async function handler(req, res) {
         return d;
       }).catch(() => null)))).filter(Boolean);
       videos.sort((a, b) => String(b.criado || '').localeCompare(String(a.criado || '')));
-      return resp(res, 200, { videos });
+      const shorts = [];
+      try {
+        const sr = await fetch(api('naruto/shorts') + '?ref=main', { headers: headersGithub(token) });
+        if (sr.ok) for (const f of (await sr.json()).filter((x) => x.type === 'dir')) {
+          const mr = await fetch(api(`naruto/shorts/${f.name}/meta.json`) + '?ref=main', { headers: headersGithub(token) });
+          if (mr.ok) { const m = JSON.parse(Buffer.from((await mr.json()).content, 'base64').toString('utf8')); shorts.push({ id: f.name, titulo: m.titulo, publicarEm: m.publicarEm, estado: m.estado, link: m.link || '' }); }
+        }
+      } catch (e) {}
+      return resp(res, 200, { videos, shorts });
     }
     if (req.method !== 'POST') return resp(res, 405, { erro: 'método' });
     const b = await lerBody(req);
     if (!senhaOk(b.senha)) return resp(res, 401, { erro: 'senha errada' });
     const id = String(b.id || '').replace(/[^\w-]/g, '');
     const a = b.acao;
+    if (a === 'shortAgora') {
+      const sid = String(b.short || '').replace(/[^\w-]/g, '');
+      const dr = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/naruto_short.yml/dispatches`, { method: 'POST', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { short: sid } }) });
+      if (!dr.ok) return resp(res, 500, { erro: 'não consegui iniciar (' + dr.status + ')' });
+      return resp(res, 200, { ok: true });
+    }
     if (a === 'novo') {
       const lista = await fetch(api(PASTA) + '?ref=main', { headers: headersGithub(token) });
       const n = lista.ok ? (await lista.json()).length + 1 : 1;
