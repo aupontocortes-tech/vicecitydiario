@@ -1604,7 +1604,7 @@
           if (!L.length) return;
           const f = (x) => new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
           const esc2 = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-          document.getElementById('agendados').innerHTML = L.map((s) => `<div class="vazio" style="text-align:left;margin-bottom:10px"><b>${esc2(s.titulo)}</b><br><small>Sai em ${f(s.publicarEm)}</small><br><video controls playsinline preload="metadata" style="width:100%;max-width:300px;margin-top:6px;border-radius:8px" src="https://raw.githubusercontent.com/aupontocortes-tech/mentesecreta/main/naruto/shorts/${esc2(s.id)}/short.mp4"></video></div>`).join('');
+          document.getElementById('agendados').innerHTML = L.map((s) => `<div class="vazio" style="text-align:left;margin-bottom:10px"><b>${esc2(s.titulo)}</b><br><small>Sai em ${f(s.publicarEm)}</small><br><video controls playsinline preload="metadata" style="width:100%;max-width:300px;margin-top:6px;border-radius:8px" src="/prev/${esc2(s.id)}.mp4"></video></div>`).join('');
           secA.hidden = false;
         }).catch(() => {});
       }
