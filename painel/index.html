@@ -1464,6 +1464,10 @@
       </div>
 
       <div class="col-videos">
+        <section id="sec-agendados" hidden>
+          <h2>Shorts na fila</h2>
+          <div class="videos" id="agendados"></div>
+        </section>
         <!-- 3. Últimos vídeos -->
         <section aria-labelledby="titulo-videos">
           <h2 id="titulo-videos">Últimos vídeos</h2>
@@ -1590,6 +1594,19 @@
       if (linkT) { linkT.href = `/tiktok.html?canal=${ui.id}`; linkT.hidden = ui.id === 'vf'; }
       const linkP = document.getElementById('link-producao');
       if (linkP) linkP.hidden = ui.id !== 'ms';
+      const secA = document.getElementById('sec-agendados');
+      if (secA) {
+        secA.hidden = true;
+        if (ui.id === 'ms') fetch('/api/producao').then((r) => r.json()).then((d) => {
+          if (canalAtual() !== 'ms') return;
+          const L = (d.shorts || []).filter((s) => s.estado === 'agendado');
+          if (!L.length) return;
+          const f = (x) => new Date(x).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+          const esc2 = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+          document.getElementById('agendados').innerHTML = L.map((s) => `<div class="vazio" style="text-align:left;margin-bottom:10px"><b>${esc2(s.titulo)}</b><br><small>Sai em ${f(s.publicarEm)}</small><br><video controls playsinline preload="metadata" style="width:100%;max-width:300px;margin-top:6px;border-radius:8px" src="https://raw.githubusercontent.com/aupontocortes-tech/mentesecreta/main/naruto/shorts/${esc2(s.id)}/short.mp4"></video></div>`).join('');
+          secA.hidden = false;
+        }).catch(() => {});
+      }
       const linkL = document.getElementById('link-longos');
       if (linkL) {   // só aparece no canal que tem vídeo longo (para não poluir o app)
         linkL.href = `/longos.html?canal=${ui.id}`; linkL.hidden = true;
