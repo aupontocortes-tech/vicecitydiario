@@ -107,6 +107,15 @@ export default async function handler(req, res) {
       fn = (d) => { d.aprovadoFinal = true; d.pedirPublicar = true; d.log.push({ txt: 'Publicando agora…', ok: false, hora: hora() }); };
     }
     else if (a === 'pendencia') fn = (d) => { const p = d.pendencias[b.i]; if (p) p.ok = !!b.ok; };
+    else if (a === 'uploadCena') {
+      const nome = String(b.nome || 'cena.jpg').replace(/[^\w.\-]/g, '_').slice(-60);
+      const caminho = `naruto/uploads/${id}/cena${String(b.n).padStart(2, '0')}_${nome}`;
+      const r = await fetch(api(caminho), { method: 'PUT', headers: { ...headersGithub(token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Imagem da cena ' + b.n, branch: 'main', content: b.base64 }) });
+      if (!r.ok) return resp(res, 500, { erro: 'upload falhou (máx ~3 MB)' });
+      const d = await mutar(token, id, (d) => { const c = (d.storyboard || []).find((x) => x.n === b.n); if (c) { c.img = `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/${caminho}`; c.status = 'imagem sua recebida'; } d.log.push({ txt: 'Imagem da cena ' + b.n + ' recebida', ok: true, hora: hora() }); }, 'Produção: imagem cena ' + b.n);
+      return resp(res, 200, d);
+    }
     else if (a === 'upload') {
       const nome = String(b.nome || 'arquivo').replace(/[^\w.\-]/g, '_').slice(-60);
       const caminho = `naruto/uploads/${id}/${Date.now()}_${nome}`;
