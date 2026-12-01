@@ -121,6 +121,13 @@ export default async function handler(req, res) {
       fn = (d) => { d.aprovadoFinal = true; d.pedirPublicar = true; d.log.push({ txt: 'Publicando agora…', ok: false, hora: hora() }); };
     }
     else if (a === 'cenaok') fn = (d) => { const c = (d.storyboard || []).find((x) => String(x.n) === String(b.n)); if (c) { c.ok = b.ok; c.status = b.ok ? 'aprovada por você' : 'trocar imagem'; } };
+    else if (a === 'aprovarImagens') fn = (d) => { // aprova tudo que tem imagem (menos o que você marcou p/ trocar); só libera se não sobrar cena
+      let n = 0;
+      for (const c of d.storyboard || []) if (((c.imgs && c.imgs.length) || c.img) && c.ok !== false && c.ok !== true) { c.ok = true; c.status = 'aprovada por você'; n++; }
+      const resta = (d.storyboard || []).filter((c) => c.ok !== true).length;
+      d.log.push({ txt: `Você aprovou ${n} imagens` + (resta ? ` · restam ${resta} cenas para enviar ou trocar` : ': pode seguir'), ok: true, hora: hora() });
+      if (!resta) { d.aguardando = ''; d.liberado = true; }
+    };
     else if (a === 'pendencia') fn = (d) => { const p = d.pendencias[b.i]; if (p) p.ok = !!b.ok; };
     else if (a === 'uploadCena') {
       const nome = String(b.nome || 'cena.jpg').replace(/[^\w.\-]/g, '_').slice(-60);
