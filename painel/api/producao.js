@@ -120,6 +120,7 @@ export default async function handler(req, res) {
       if (!dr.ok) return resp(res, 500, { erro: 'não consegui iniciar a publicação (' + dr.status + ')' });
       fn = (d) => { d.aprovadoFinal = true; d.pedirPublicar = true; d.log.push({ txt: 'Publicando agora…', ok: false, hora: hora() }); };
     }
+    else if (a === 'prontoImagens') fn = (d) => { d.prontoParaVideo = b.v !== false; d.prontoEm = d.prontoParaVideo ? new Date().toISOString() : ''; d.log.push({ txt: d.prontoParaVideo ? 'Você terminou as imagens: pode fazer o vídeo' : 'Pronto desfeito', ok: true, hora: hora() }); };
     else if (a === 'cenaok') fn = (d) => { const c = (d.storyboard || []).find((x) => String(x.n) === String(b.n)); if (c) { c.ok = b.ok; c.status = b.ok ? 'aprovada por você' : 'trocar imagem'; } };
     else if (a === 'aprovarImagens') fn = (d) => { // aprova tudo que tem imagem (menos o que você marcou p/ trocar); só libera se não sobrar cena
       let n = 0;
