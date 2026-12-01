@@ -131,11 +131,11 @@ export default async function handler(req, res) {
     else if (a === 'pendencia') fn = (d) => { const p = d.pendencias[b.i]; if (p) p.ok = !!b.ok; };
     else if (a === 'uploadCena') {
       const nome = String(b.nome || 'cena.jpg').replace(/[^\w.\-]/g, '_').slice(-60);
-      const caminho = `naruto/uploads/${id}/cena${String(b.n).padStart(2, '0')}_${nome}`;
+      const caminho = `naruto/uploads/${id}/cena${String(b.n).padStart(2, '0')}_${Date.now() % 100000}_${nome}`;
       const r = await fetch(api(caminho), { method: 'PUT', headers: { ...headersGithub(token), 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: 'Imagem da cena ' + b.n, branch: 'main', content: b.base64 }) });
       if (!r.ok) return resp(res, 500, { erro: 'upload falhou (máx ~3 MB)' });
-      const d = await mutar(token, id, (d) => { const c = (d.storyboard || []).find((x) => x.n === b.n); if (c) { c.img = `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/${caminho}`; if (c.imgs) { c.imgs = [c.img]; c.ok = true; } c.status = 'imagem sua recebida'; } d.log.push({ txt: 'Imagem da cena ' + b.n + ' recebida', ok: true, hora: hora() }); }, 'Produção: imagem cena ' + b.n);
+      const d = await mutar(token, id, (d) => { const c = (d.storyboard || []).find((x) => x.n === b.n); if (c) { const url = `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/${caminho}`; let L = (c.imgs && c.imgs.length) ? c.imgs.slice() : (c.img ? [c.img] : []); if (b.slot === 'add') L.push(url); else if (b.slot !== undefined && b.slot !== null && L[Number(b.slot)] !== undefined) L[Number(b.slot)] = url; else L = [url]; c.imgs = L; c.img = L[0]; c.ok = true; c.status = 'imagem enviada por você'; c.status = 'imagem sua recebida'; } d.log.push({ txt: 'Imagem da cena ' + b.n + ' recebida', ok: true, hora: hora() }); }, 'Produção: imagem cena ' + b.n);
       return resp(res, 200, d);
     }
     else if (a === 'upload') {
