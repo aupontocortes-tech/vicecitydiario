@@ -3,3 +3,4 @@ Tipo 1 = notícia grande, 2 = guia/dinheiro, 3 = jogabilidade oficial
 
 data | tipo | título | id
 2026-12-02 | 2 | Is There a Casino in GTA 6? Yes, Two. Both Locked 🎰 | (id após postar)
+2026-12-03 | 1 | GTA 6 Update: No Witnesses Now Means No Wanted Level 🚔 | (id após postar)

@@ -545,11 +545,6 @@
 "data": "2026-11-23"
 },
 {
-"src": "T2",
-"start": 98.4,
-"data": "2026-11-23"
-},
-{
 "src": "EXT",
 "start": 1020.2,
 "data": "2026-11-23"
@@ -1123,5 +1118,40 @@
 "src": "EXT",
 "start": 1357.5,
 "data": "2026-12-02"
+},
+{
+"src": "/tmp/vcd_cache/EXT_715w.mp4",
+"start": 0.8,
+"data": "2026-12-03"
+},
+{
+"src": "/tmp/vcd_cache/EXT_846w.mp4",
+"start": 1.4,
+"data": "2026-12-03"
+},
+{
+"src": "/tmp/vcd_cache/EXT_943w.mp4",
+"start": 0.8,
+"data": "2026-12-03"
+},
+{
+"src": "/tmp/vcd_cache/EXT_935w.mp4",
+"start": 0.6,
+"data": "2026-12-03"
+},
+{
+"src": "/tmp/vcd_cache/EXT_708w.mp4",
+"start": 1.0,
+"data": "2026-12-03"
+},
+{
+"src": "/tmp/vcd_cache/EXT_721w.mp4",
+"start": 1.5,
+"data": "2026-12-03"
+},
+{
+"src": "/tmp/vcd_cache/EXT_961w.mp4",
+"start": 0.4,
+"data": "2026-12-03"
 }
 ]
