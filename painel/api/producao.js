@@ -139,6 +139,12 @@ export default async function handler(req, res) {
       const d = await mutar(token, id, (d) => { const c = (d.storyboard || []).find((x) => x.n === b.n); if (c) { const url = `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/${caminho}`; let L = (c.imgs && c.imgs.length) ? c.imgs.slice() : (c.img ? [c.img] : []); if (b.slot === 'add') L.push(url); else if (b.slot !== undefined && b.slot !== null && L[Number(b.slot)] !== undefined) L[Number(b.slot)] = url; else L = [url]; c.imgs = L; c.img = L[0]; c.ok = true; c.status = 'imagem sua recebida'; if (c.falta) { c.faltaOk = true; (d.pendencias || []).forEach((p) => { if (String(p.texto).startsWith('Cena ' + b.n + ' (')) p.ok = true; }); } } d.log.push({ txt: 'Imagem da cena ' + b.n + ' recebida', ok: true, hora: hora() }); }, 'Produção: imagem cena ' + b.n);
       return resp(res, 200, d);
     }
+    else if (a === 'usarBanco') {
+      const url = String(b.url || '');
+      if (!url.startsWith(`https://raw.githubusercontent.com/${OWNER}/${REPO}/main/naruto/`)) return resp(res, 400, { erro: 'link inválido' });
+      const d = await mutar(token, id, (d) => { const c = (d.storyboard || []).find((x) => x.n === b.n); if (c) { const L = (c.imgs && c.imgs.length) ? c.imgs.slice() : (c.img ? [c.img] : []); if (!L.includes(url)) L.push(url); c.imgs = L; c.img = L[0]; c.ok = true; if (c.falta) { c.faltaOk = true; (d.pendencias || []).forEach((p) => { if (String(p.texto).startsWith('Cena ' + b.n + ' (')) p.ok = true; }); } } d.log.push({ txt: 'Imagem do banco na cena ' + b.n, ok: true, hora: hora() }); }, 'Produção: banco cena ' + b.n);
+      return resp(res, 200, d);
+    }
     else if (a === 'upload') {
       const nome = String(b.nome || 'arquivo').replace(/[^\w.\-]/g, '_').slice(-60);
       const caminho = `naruto/uploads/${id}/${Date.now()}_${nome}`;
