@@ -1323,5 +1323,40 @@
 "src": "EXT",
 "start": 1093.0,
 "data": "2026-12-08"
+},
+{
+"src": "/tmp/vcd_cache/LAUNCH_lowrider_slow.mp4",
+"start": 0.0,
+"data": "2026-12-08"
+},
+{
+"src": "/tmp/vcd_cache/EXT_367slow.mp4",
+"start": 0.0,
+"data": "2026-12-08"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1083mod.mp4",
+"start": 1.6,
+"data": "2026-12-08"
+},
+{
+"src": "/tmp/vcd_cache/EXT_699slow.mp4",
+"start": 0.0,
+"data": "2026-12-08"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1219mod.mp4",
+"start": 2.0,
+"data": "2026-12-08"
+},
+{
+"src": "/tmp/vcd_cache/EXT_515mod.mp4",
+"start": 0.5,
+"data": "2026-12-08"
+},
+{
+"src": "/tmp/vcd_cache/EXT_922mod.mp4",
+"start": 1.0,
+"data": "2026-12-08"
 }
 ]
