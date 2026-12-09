@@ -1,5 +1,5 @@
 name: Postar no TikTok
-# De hora em hora: posta no TikTok o vídeo novo de cada canal (Mente Secreta, Nunca Visto, GTA em português).
+# De hora em hora: posta no TikTok o vídeo novo de cada canal (Nunca Visto, GTA em português; Mente Secreta pausado).
 on:
   schedule:
     - cron: '41 * * * *'

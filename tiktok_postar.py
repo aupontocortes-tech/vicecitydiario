@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 KEY, SECRET = os.environ['TIKTOK_CLIENT_KEY'].strip(), os.environ['TIKTOK_CLIENT_SECRET'].strip()
 GH = {'Authorization': f"Bearer {os.environ['GH_TOKEN']}", 'Accept': 'application/vnd.github+json'}
 CANAIS = {  # canal -> (repositório, prefixo do vídeo, filtro)
-    'ms': ('mentesecreta', 'ms_', lambda n: True),
+    # 'ms': ('mentesecreta', 'ms_', lambda n: True),   # PAUSADO 08/12/2026 a pedido do Thiago (Mente Secreta virou só Naruto no YouTube)
     'nv': ('nuncavisto', 'nv_', lambda n: True),
     'vcd': ('vicecitydiario', 'gta_', lambda n: n.endswith('_pt')),   # GTA: só a versão em português
 }
