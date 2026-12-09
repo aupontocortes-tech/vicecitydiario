@@ -1323,5 +1323,55 @@
 "src": "EXT",
 "start": 1093.0,
 "data": "2026-12-08"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1227rd.mp4",
+"start": 0.0,
+"data": "2026-12-09"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1222rd.mp4",
+"start": 0.0,
+"data": "2026-12-09"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1226rd.mp4",
+"start": 0.0,
+"data": "2026-12-09"
+},
+{
+"src": "/tmp/vcd_cache/EXT_141rd.mp4",
+"start": 2.0,
+"data": "2026-12-09"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1196rd.mp4",
+"start": 11.3,
+"data": "2026-12-09"
+},
+{
+"src": "T2",
+"start": 6.3,
+"data": "2026-12-09"
+},
+{
+"src": "T1",
+"start": 19.2,
+"data": "2026-12-09"
+},
+{
+"src": "/tmp/vcd_cache/EXT_190rd.mp4",
+"start": 7.6,
+"data": "2026-12-09"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1028rd.mp4",
+"start": 1.4,
+"data": "2026-12-09"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1229rd.mp4",
+"start": 2.8,
+"data": "2026-12-09"
 }
 ]
