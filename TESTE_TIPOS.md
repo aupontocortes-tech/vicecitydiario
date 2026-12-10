@@ -5,3 +5,4 @@ data | tipo | título | id
 2026-12-02 | 2 | Is There a Casino in GTA 6? Yes, Two. Both Locked 🎰 | (id após postar)
 2026-12-10 | 1 | No GTA 6 Online Until Summer 2027? What Kotaku's Sources Say 🌐 | (id após postar)
 2026-12-10 | 2 | GTA 6 Money Glitch Patched After 19 Days. A New One Showed Up in 24 Hours 💰 | (id após postar)
+2026-12-10 | 1 | GTA 6 Has 8 Game Awards Nominations Tonight. Red Dead 2 Had 8 Too, and Lost 🏆 | (id após postar)
