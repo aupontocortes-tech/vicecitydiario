@@ -177,3 +177,4 @@ Jogabilidade pura parou de dar views. Por 7 dias (27/11 a 04/12) alterne os tipo
 ## PAUSAS
 - 08h
 - 12h
+- 14h
