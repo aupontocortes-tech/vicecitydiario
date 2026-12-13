@@ -129,6 +129,7 @@ export default async function handler(req, res) {
       d.log.push({ txt: `Você aprovou ${n} imagens` + (resta ? ` · restam ${resta} cenas para enviar ou trocar` : ': pode seguir'), ok: true, hora: hora() });
       if (!resta) { d.aguardando = ''; d.liberado = true; }
     };
+    else if (a === 'removerImg') fn = (d) => { const c = (d.storyboard || []).find((x) => x.n === b.n); if (!c) return; let L = (c.imgs && c.imgs.length) ? c.imgs.slice() : (c.img ? [c.img] : []); L.splice(Number(b.k), 1); c.imgs = L; c.img = L[0] || ''; if (!L.length) { c.faltaOk = false; c.ok = null; c.status = '🟨 falta ' + (c.tipo === 'video' ? 'vídeo' : 'imagem'); if (!c.falta) c.falta = c.midia || c.trecho; } d.log.push({ txt: 'Imagem excluída da cena ' + b.n, ok: true, hora: hora() }); };
     else if (a === 'pendencia') fn = (d) => { const p = d.pendencias[b.i]; if (p) p.ok = !!b.ok; };
     else if (a === 'uploadCena') {
       const nome = String(b.nome || 'cena.jpg').replace(/[^\w.\-]/g, '_').slice(-60);
