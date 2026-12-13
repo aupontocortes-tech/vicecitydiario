@@ -139,6 +139,17 @@ export default async function handler(req, res) {
       const d = await mutar(token, id, (d) => { const c = (d.storyboard || []).find((x) => x.n === b.n); if (c) { const url = `https://raw.githubusercontent.com/${OWNER}/${REPO}/main/${caminho}`; let L = (c.imgs && c.imgs.length) ? c.imgs.slice() : (c.img ? [c.img] : []); if (b.slot === 'add') L.push(url); else if (b.slot !== undefined && b.slot !== null && L[Number(b.slot)] !== undefined) L[Number(b.slot)] = url; else L = [url]; c.imgs = L; c.img = L[0]; c.ok = true; c.status = 'imagem sua recebida'; if (c.falta) { c.faltaOk = true; (d.pendencias || []).forEach((p) => { if (String(p.texto).startsWith('Cena ' + b.n + ' (')) p.ok = true; }); } } d.log.push({ txt: 'Imagem da cena ' + b.n + ' recebida', ok: true, hora: hora() }); }, 'Produção: imagem cena ' + b.n);
       return resp(res, 200, d);
     }
+    else if (a === 'uploadParte') {   // vídeo grande: chega em pedaços; o GitHub junta (workflow naruto_juntar.yml)
+      const nome = String(b.nome || 'video.mp4').replace(/[^\w.\-]/g, '_').slice(-60), uid = String(b.uid).replace(/\D/g, ''), k = Number(b.parte), tot = Number(b.total);
+      const caminho = `naruto/uploads/${id}/_partes/${uid}_${nome}.part${String(k).padStart(3, '0')}`;
+      const r = await fetch(api(caminho), { method: 'PUT', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: `Parte ${k + 1}/${tot} cena ${b.n}`, branch: 'main', content: b.base64 }) });
+      if (!r.ok) return resp(res, 500, { erro: 'parte ' + (k + 1) + ' falhou (' + r.status + ')' });
+      if (k === tot - 1) {
+        const dr = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/naruto_juntar.yml/dispatches`, { method: 'POST', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { id, uid, nome, n: String(b.n), slot: String(b.slot ?? 'add'), total: String(tot) } }) });
+        if (!dr.ok) return resp(res, 500, { erro: 'não consegui juntar o vídeo (' + dr.status + ')' });
+      }
+      return resp(res, 200, { ok: true });
+    }
     else if (a === 'usarBanco') {
       const url = String(b.url || '');
       if (!url.startsWith(`https://raw.githubusercontent.com/${OWNER}/${REPO}/main/naruto/`)) return resp(res, 400, { erro: 'link inválido' });
