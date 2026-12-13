@@ -59,6 +59,7 @@ export default async function handler(req, res) {
       if (id) { const c = await ler(token, String(id).replace(/[^\w-]/g, '')); return c ? resp(res, 200, c.d) : resp(res, 404, { erro: 'não achei' }); }
       const r = await fetch(api(PASTA) + '?ref=main', { headers: headersGithub(token) });
       if (r.status === 404) return resp(res, 200, { videos: [] });
+      if (!r.ok) return resp(res, 503, { erro: 'GitHub ' + r.status + (r.status === 403 ? ' (limite de acessos, volta sozinho em minutos)' : '') });
       const arr = (await r.json()).filter((f) => f.name.endsWith('.json'));
       const videos = (await Promise.all(arr.map((f) => ler(token, f.name.slice(0, -5)).then(async (c) => {
         if (!c) return null;
@@ -81,10 +82,11 @@ export default async function handler(req, res) {
       const shorts = [];
       try {
         const sr = await fetch(api('naruto/shorts') + '?ref=main', { headers: headersGithub(token) });
-        if (sr.ok) for (const f of (await sr.json()).filter((x) => x.type === 'dir')) {
-          const mr = await fetch(api(`naruto/shorts/${f.name}/meta.json`) + '?ref=main', { headers: headersGithub(token) });
-          if (mr.ok) { const m = JSON.parse(Buffer.from((await mr.json()).content, 'base64').toString('utf8')); shorts.push({ id: f.name, titulo: m.titulo, publicarEm: m.publicarEm, estado: m.estado, link: m.link || '' }); }
-        }
+        if (sr.ok) await Promise.all((await sr.json()).filter((x) => x.type === 'dir').map(async (f) => {
+          const mr = await fetch(`https://raw.githubusercontent.com/${OWNER}/${REPO}/main/naruto/shorts/${f.name}/meta.json?t=${Math.floor(Date.now() / 60000)}`);   // raw: não gasta o limite da API
+          if (mr.ok) { const m = await mr.json(); shorts.push({ id: f.name, titulo: m.titulo, publicarEm: m.publicarEm, estado: m.estado, link: m.link || '' }); }
+        }));
+        shorts.sort((a, b) => a.id.localeCompare(b.id));
       } catch (e) {}
       return resp(res, 200, { videos, shorts });
     }
