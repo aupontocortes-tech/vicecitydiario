@@ -84,7 +84,7 @@ export default async function handler(req, res) {
         const sr = await fetch(api('naruto/shorts') + '?ref=main', { headers: headersGithub(token) });
         if (sr.ok) await Promise.all((await sr.json()).filter((x) => x.type === 'dir').map(async (f) => {
           const mr = await fetch(`https://raw.githubusercontent.com/${OWNER}/${REPO}/main/naruto/shorts/${f.name}/meta.json?t=${Math.floor(Date.now() / 60000)}`);   // raw: não gasta o limite da API
-          if (mr.ok) { const m = await mr.json(); shorts.push({ id: f.name, titulo: m.titulo, publicarEm: m.publicarEm, estado: m.estado, link: m.link || '' }); }
+          if (mr.ok) { const m = await mr.json(); shorts.push({ id: f.name, titulo: m.titulo, publicarEm: m.publicarEm, estado: m.estado, link: m.link || '', ordem: m.ordem || 0 }); }
         }));
         shorts.sort((a, b) => a.id.localeCompare(b.id));
       } catch (e) {}
