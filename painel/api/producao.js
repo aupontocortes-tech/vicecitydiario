@@ -88,13 +88,27 @@ export default async function handler(req, res) {
         }));
         shorts.sort((a, b) => a.id.localeCompare(b.id));
       } catch (e) {}
-      return resp(res, 200, { videos, shorts });
+      const shortsNV = [];
+      try {
+        await Promise.all(['01','02','03','04','05','06','07','08','09','10','11','12'].map(async (n) => {
+          const mr = await fetch(`https://api.github.com/repos/${OWNER}/nuncavisto/contents/shorts_urubu/${n}/meta.json?ref=main`, { headers: headersGithub(token) });
+          if (mr.ok) { const m = JSON.parse(Buffer.from((await mr.json()).content, 'base64').toString('utf8')); shortsNV.push({ id: n, titulo: m.titulo, estado: m.estado, link: m.link || '', ordem: m.ordem || +n }); }
+        }));
+        shortsNV.sort((a, b) => a.ordem - b.ordem);
+      } catch (e) {}
+      return resp(res, 200, { videos, shorts, shortsNV });
     }
     if (req.method !== 'POST') return resp(res, 405, { erro: 'método' });
     const b = await lerBody(req);
     if (!senhaOk(b.senha)) return resp(res, 401, { erro: 'senha errada' });
     const id = String(b.id || '').replace(/[^\w-]/g, '');
     const a = b.acao;
+    if (a === 'shortNV') {
+      const sid = String(b.short || '').replace(/[^\d]/g, '');
+      const dr = await fetch(`https://api.github.com/repos/${OWNER}/nuncavisto/actions/workflows/short_urubu.yml/dispatches`, { method: 'POST', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { short: sid } }) });
+      if (!dr.ok) return resp(res, 500, { erro: 'não consegui iniciar (' + dr.status + ')' });
+      return resp(res, 200, { ok: true });
+    }
     if (a === 'shortAgora') {
       const sid = String(b.short || '').replace(/[^\w-]/g, '');
       const dr = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/naruto_short.yml/dispatches`, { method: 'POST', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { short: sid } }) });
