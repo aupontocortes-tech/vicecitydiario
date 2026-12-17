@@ -1372,6 +1372,7 @@
       <a href="/roteiros.html" id="link-roteiros">Ver roteiros</a>
       <a href="/producao.html" id="link-producao" hidden>🎬 Produção</a>
       <a href="/longos.html" id="link-longos" hidden>Vídeos longos</a>
+      <a href="/nv-shorts.html" id="link-nvshorts" hidden>🦅 Shorts do urubu</a>
       <a href="/tiktok.html" id="link-tiktok">TikTok</a>
       <a href="#instalar-app" id="atalho-instalar">Baixar no celular</a>
     </nav>
@@ -1608,6 +1609,7 @@
           secA.hidden = false;
         }).catch(() => {});
       }
+      const linkNV = document.getElementById('link-nvshorts'); if (linkNV) linkNV.hidden = ui.id !== 'nv';
       const linkL = document.getElementById('link-longos');
       if (linkL) {   // só aparece no canal que tem vídeo longo (para não poluir o app)
         linkL.href = `/longos.html?canal=${ui.id}`; linkL.hidden = true;

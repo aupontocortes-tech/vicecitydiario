@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b16"><title>Shorts do urubu · Nunca Visto</title>
+<style>
+:root{--bg:#070b16;--card:#101830;--bd:#22305a;--az:#28e6dc;--tx:#f2f5ff;--sf:#9aa8cc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif;padding:0 14px 90px}
+header{display:flex;align-items:center;gap:10px;padding:14px 0}header img{width:40px;height:40px;border-radius:10px}
+header h1{font-size:1.1rem;margin:0;flex:1}header a{color:var(--az);text-decoration:none;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px 0}
+button{background:#1a2750;color:var(--tx);border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer}
+.row{display:flex;gap:8px}.row>*{flex:1}.n{background:#ffd400;color:#000;border-radius:10px;padding:1px 9px;font-weight:700}
+</style></head><body>
+<header><img src="/icon-nv.jpg" alt=""><h1>Shorts do urubu · Nunca Visto</h1><a href="/?canal=nv">&lsaquo; app</a></header>
+<div class="card"><b>🖐 Para você publicar</b><br><small style="color:var(--sf)">Cortados do vídeo longo do urubu. Não saem sozinhos: toque em Publicar agora, na ordem, aos poucos.</small></div>
+<div id="app"><div style="color:var(--sf);text-align:center;padding:20px">Carregando…</div></div>
+<script>
+let senha=localStorage.getItem('vcd_painel_senha')||'';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(o){if(!senha){senha=prompt('Senha do painel')||'';localStorage.setItem('vcd_painel_senha',senha)}
+ const r=await fetch('/api/producao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha,...o})});const j=await r.json();
+ if(r.status===401){senha='';localStorage.removeItem('vcd_painel_senha');alert('Senha errada');throw 0}if(!r.ok){alert(j.erro||'Erro');throw 0}return j}
+function ver(id,b){const d=document.getElementById('v'+id);if(d.innerHTML){d.innerHTML='';b.textContent='▶ Ver vídeo';return}d.innerHTML=`<video controls playsinline preload="metadata" poster="/prev/nv_${id}.jpg" style="width:100%;max-width:300px;margin-top:6px;border-radius:8px;background:#000" src="/prev/nv_${id}.mp4"></video>`;b.textContent='✕ Fechar'}
+async function pub(id){if(confirm('Publicar este Short no Nunca Visto agora?')){await api({acao:'shortNV',short:id});alert('Publicando… leva uns 2 min')}}
+async function carregar(){try{const r=await fetch('/api/producao');const j=await r.json();const L=j.shortsNV||[];
+ document.getElementById('app').innerHTML=L.map(s=>`<div class="card"><div>${s.estado==='publicado'?'✅':'🖐'} <span class="n">Nº ${s.ordem}</span> <b>${esc(String(s.titulo).replace(/ #.*$/,''))}</b></div><div style="margin-top:6px"><img src="/prev/nv_${s.id}.jpg" style="height:90px;border-radius:6px;vertical-align:middle"> <a href="/prev/nv_${s.id}.jpg" download="quadro-urubu-${s.id}.jpg" style="color:var(--az);margin-left:8px">⬇ Baixar quadro</a></div>`+(s.estado==='publicado'?`<div style="margin-top:6px"><a href="${esc(s.link)}" style="color:var(--az)">Ver no YouTube</a></div>`:`<div class="row" style="margin-top:6px"><button onclick="ver('${s.id}',this)">▶ Ver vídeo</button><button onclick="pub('${s.id}')">Publicar agora</button></div><div id="v${s.id}"></div>`)+`</div>`).join('')||'<div class="card">Nenhum Short.</div>'}catch(e){document.getElementById('app').innerHTML='<div class="card">Falhou ao carregar. Puxe para atualizar.</div>'}}
+carregar();
+</script></body></html>
