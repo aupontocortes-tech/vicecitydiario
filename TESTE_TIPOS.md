@@ -8,3 +8,4 @@ data | tipo | título | id
 2026-12-10 | 1 | GTA 6 Has 8 Game Awards Nominations Tonight. Red Dead 2 Had 8 Too, and Lost 🏆 | (id após postar)
 2026-12-17 | 3 | GTA 6 Lucia's Makeup Wears Off, and Salons Charge Up to $145 💄 | (id após postar)
 2026-12-19 | 1 | Road Signs in GTA 6 Point to Places That Aren't on the Map 🗺️ | (id após postar)
+2026-12-20 | 2 | How Long Is GTA 6? One Player Took 42 Hours, Another 115 ⏱️ | (id após postar)
