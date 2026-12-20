@@ -17,7 +17,7 @@ start em segundos no vídeo de origem (ignorado em imagem).
 tag (opcional): selo PEQUENO no canto superior esquerdo, ex. "CENA DE GTA 5". Use SEMPRE que a cena for de outro jogo.
 focus: 0 = esquerda, 0.5 = centro, 1 = direita (onde fica o recorte vertical).
 forte (opcional): "90 HORAS" ou ["2 FINAIS"] = palavra forte que pula grande em cima quando o narrador fala (números entram sozinhos).
-icone (opcional): check, x, alerta, dinheiro, estrela, pergunta, seta + "icone_em": "palavra" (quando aparece).
+icone (opcional): check, x, alerta, dinheiro, estrela, pergunta, seta, pino, cronometro + "icone_em": "palavra" (quando aparece).
 trans (opcional): zoom, flash, whip = efeito na troca de cena (padrão: alterna sozinho, com som de whoosh).
 mov (opcional): zoom_in, zoom_out, pan, pan_rev, punch, drift — se omitir, varia sozinho e nunca repete o da cena anterior.
 vel (opcional): 0.8 = câmera lenta (cena de ação/impacto).
@@ -152,7 +152,7 @@ def eventos(SC, WORDS, bounds):
 def desenha_icone(im, nome, cx, cy, k):
     if k <= 0.01: return
     r = int(95 * k); lay = Image.new('RGBA', (2 * r + 30, 2 * r + 30), (0, 0, 0, 0)); g = ImageDraw.Draw(lay); c = r + 15
-    cores = {'check': (40, 200, 90), 'x': (230, 40, 50), 'alerta': (255, 200, 0), 'dinheiro': (40, 170, 80), 'estrela': (255, 200, 0), 'pergunta': (40, 130, 240), 'seta': (255, 200, 0)}
+    cores = {'check': (40, 200, 90), 'x': (255, 70, 160), 'alerta': (255, 200, 0), 'dinheiro': (40, 170, 80), 'estrela': (255, 200, 0), 'pergunta': (40, 130, 240), 'seta': (255, 200, 0), 'pino': (255, 70, 160), 'cronometro': (0, 220, 255)}
     col = cores.get(nome, (255, 200, 0)); lw = max(4, int(16 * k))
     if nome == 'alerta':
         g.polygon([(c, c - r), (c + r, c + r * 0.8), (c - r, c + r * 0.8)], fill=col, outline=(0, 0, 0), width=6)
@@ -160,6 +160,16 @@ def desenha_icone(im, nome, cx, cy, k):
     elif nome == 'estrela':
         pts = [(c + r * math.cos(math.radians(-90 + j * 36)) * (1 if j % 2 == 0 else 0.45), c + r * math.sin(math.radians(-90 + j * 36)) * (1 if j % 2 == 0 else 0.45)) for j in range(10)]
         g.polygon(pts, fill=col, outline=(0, 0, 0), width=6)
+    elif nome == 'pino':   # pino de mapa
+        g.ellipse((c - r * 0.75, c - r, c + r * 0.75, c + r * 0.5), fill=col, outline=(0, 0, 0), width=6)
+        g.polygon([(c - r * 0.6, c + r * 0.15), (c + r * 0.6, c + r * 0.15), (c, c + r)], fill=col, outline=(0, 0, 0), width=6)
+        g.ellipse((c - r * 0.28, c - r * 0.55, c + r * 0.28, c + r * 0.0), fill=(255, 255, 255), outline=(0, 0, 0), width=4)
+    elif nome == 'cronometro':   # relógio/cronômetro
+        g.rectangle((c - r * 0.18, c - r, c + r * 0.18, c - r * 0.78), fill=col, outline=(0, 0, 0), width=4)
+        g.ellipse((c - r * 0.9, c - r * 0.8, c + r * 0.9, c + r), fill=col, outline=(0, 0, 0), width=6)
+        g.ellipse((c - r * 0.7, c - r * 0.6, c + r * 0.7, c + r * 0.8), fill=(255, 255, 255), outline=(0, 0, 0), width=3)
+        g.line([(c, c + r * 0.1), (c, c - r * 0.45)], fill=(0, 0, 0), width=max(4, int(10 * k)))
+        g.line([(c, c + r * 0.1), (c + r * 0.4, c + r * 0.3)], fill=(0, 0, 0), width=max(4, int(10 * k)))
     elif nome == 'seta':
         g.polygon([(c - r * 0.35, c - r), (c + r * 0.35, c - r), (c + r * 0.35, c), (c + r * 0.8, c), (c, c + r), (c - r * 0.8, c), (c - r * 0.35, c)], fill=col, outline=(0, 0, 0), width=6)
     else:
