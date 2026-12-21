@@ -193,5 +193,4 @@ Jogabilidade pura parou de dar views. Por 7 dias (27/11 a 04/12) alterne os tipo
 - [x] GTA vai ter conteúdo mais 18 com senas de sexo ? Verifica nas fontes mas não pos algo que vai violar alguma diretrizes (06/10/2026)
 
 ## PAUSAS
-- 12h
 - 14h
