@@ -69,7 +69,7 @@
     if (comEng.length) {
       const p = soma(comEng, (v) => v.engajadas) / soma(comEng, por) * 100, est = estado(p, METAS.gancho);
       const ord = comEng.filter((v) => v.views >= 200).sort((a, b) => passou(b) - passou(a)), b = ord[0], w = ord[ord.length - 1];
-      add({ area: 'gancho', nome: 'Gancho dos Shorts', peso: 100, falta: METAS.gancho[1] - p, estado: est, numero: `${Math.round(p)}%`, meta: `${METAS.gancho[1]}%`,
+      add({ area: 'gancho', nome: 'Gancho dos Shorts', peso: 100, falta: METAS.gancho[1] - p, estado: est, valor: p, numero: `${Math.round(p)}%`, meta: `${METAS.gancho[1]}%`,
         frase: { ruim: 'O começo não está segurando', medio: 'O começo segura mais ou menos', bom: 'O começo está segurando' }[est],
         explica: `De cada 100 pessoas que viram o Short aparecer, ${Math.round(p)} ficaram e ${100 - Math.round(p)} passaram o dedo.`,
         prova: b && w && b !== w ? `Quem mais segurou: “${b.titulo}” (${Math.round(passou(b))}%). Quem menos segurou: “${w.titulo}” (${Math.round(passou(w))}%).` : '',
@@ -80,7 +80,7 @@
     if (comRet.length) {
       const p = media(comRet, (v) => v.ret, por), est = estado(p, METAS.retShort), dur = media(comRet, (v) => v.dur, por);
       const cur = shorts.filter((v) => v.curva && v.curva.length).map((v) => [v, maiorQueda(v)]).filter((x) => x[1]).sort((a, b) => b[1].perda - a[1].perda)[0];
-      add({ area: 'retencao', nome: 'Retenção dos Shorts', peso: 80, falta: METAS.retShort[1] - p, estado: est, numero: `${Math.round(p)}%`, meta: `${METAS.retShort[1]}%`,
+      add({ area: 'retencao', nome: 'Retenção dos Shorts', peso: 80, falta: METAS.retShort[1] - p, estado: est, valor: p, numero: `${Math.round(p)}%`, meta: `${METAS.retShort[1]}%`,
         frase: { ruim: 'Muita gente sai antes do fim', medio: 'Dá para segurar mais até o fim', bom: 'O público fica até o fim' }[est],
         explica: `Na média, a pessoa vê ${Math.round(p)}% do Short (${seg(dur * p / 100)} de ${seg(dur)}).`,
         prova: cur ? `Em “${cur[0].titulo}”, a maior saída foi perto de ${seg(cur[1].em)}.` : '',
@@ -90,7 +90,7 @@
     if (longos.length) {
       const ctr = op.ctr && op.ctr.v != null ? op.ctr.v : null, est = estado(ctr, METAS.capa);
       const comp = longos.filter((v) => v.titulo.split(/\s+/).length > 8);
-      add({ area: 'capa', nome: 'Capa e título (vídeos longos)', peso: 90, falta: ctr == null ? 0 : (METAS.capa[1] - ctr) * 10, estado: est, numero: ctr == null ? '?' : `${d1(ctr)}%`, meta: `${METAS.capa[1]}%`, pedeCtr: true,
+      add({ area: 'capa', nome: 'Capa e título (vídeos longos)', peso: 90, falta: ctr == null ? 0 : (METAS.capa[1] - ctr) * 10, estado: est, valor: ctr, numero: ctr == null ? '?' : `${d1(ctr)}%`, meta: `${METAS.capa[1]}%`, pedeCtr: true,
         frase: { ruim: 'A capa e o título não estão dando clique', medio: 'A capa e o título dão algum clique', bom: 'A capa e o título estão chamando', sem: 'Falta o número de cliques da capa' }[est],
         explica: ctr == null ? 'O YouTube só mostra esse número dentro do Studio. Copie de lá e cole aqui embaixo.' : `De cada 1.000 vezes que a capa apareceu, ${Math.round(ctr * 10)} viraram clique${op.ctr.dia ? ` (lido em ${op.ctr.dia})` : ''}.`,
         prova: comp.length ? `${comp.length} de ${longos.length} títulos passam de 8 palavras, como “${comp[0].titulo}”.` : '',
@@ -99,7 +99,7 @@
       const cc = longos.filter((v) => v.curva && v.curva.length && v.dur > 60);
       if (cc.length) {
         const p = media(cc, (v) => valorNaCurva(v.curva, 30 / v.dur), por), e2 = estado(p, METAS.inicio);
-        add({ area: 'inicio', nome: 'Primeiros 30 s dos longos', peso: 70, falta: METAS.inicio[1] - p, estado: e2, numero: `${Math.round(p)}%`, meta: `${METAS.inicio[1]}%`,
+        add({ area: 'inicio', nome: 'Primeiros 30 s dos longos', peso: 70, falta: METAS.inicio[1] - p, estado: e2, valor: p, numero: `${Math.round(p)}%`, meta: `${METAS.inicio[1]}%`,
           frase: { ruim: 'O vídeo longo perde gente logo no começo', medio: 'O começo do longo pode segurar mais', bom: 'O começo do longo está bom' }[e2],
           explica: `De cada 100 pessoas que abrem o vídeo longo, ${Math.round(p)} ainda estão lá aos 30 segundos.`, prova: '',
           faca: ['Nos primeiros 7 segundos, confirme o que o título prometeu.', 'Tire vinheta, “olá pessoal” e contexto antigo do começo.'] });
@@ -107,7 +107,7 @@
       const lr = longos.filter((v) => v.ret != null && v.views >= 20);
       if (lr.length) {
         const p = media(lr, (v) => v.ret, por), e3 = estado(p, METAS.retLongo), q = cc.map((v) => [v, maiorQueda(v)]).filter((x) => x[1]).sort((a, b) => b[1].perda - a[1].perda)[0];
-        add({ area: 'retLongo', nome: 'Retenção dos longos', peso: 60, falta: METAS.retLongo[1] - p, estado: e3, numero: `${Math.round(p)}%`, meta: `${METAS.retLongo[1]}%`,
+        add({ area: 'retLongo', nome: 'Retenção dos longos', peso: 60, falta: METAS.retLongo[1] - p, estado: e3, valor: p, numero: `${Math.round(p)}%`, meta: `${METAS.retLongo[1]}%`,
           frase: { ruim: 'Pouca gente vê o longo até o meio', medio: 'A retenção do longo está normal', bom: 'O longo segura bem' }[e3],
           explica: `Na média, a pessoa vê ${Math.round(p)}% do vídeo longo.`, prova: q ? `Em “${q[0].titulo}”, muita gente saiu perto de ${seg(q[1].em)}. Veja o que acontece ali.` : '',
           faca: ['Abra uma pergunta nova a cada 60 a 90 segundos.', 'Só entregue a resposta do título no último bloco.'] });
@@ -117,7 +117,7 @@
     const pub = shorts.filter((v) => v.views >= 50 && agora - Date.parse(v.publicado) > 4 * 864e5);
     if (pub.length >= 8) {
       const med = mediana(pub.map(por)), ord = pub.slice().sort((a, b) => b.views - a.views), foi = pub.filter((v) => v.views >= med * 2), r = foi.length / pub.length, est = foi.length === 0 ? 'ruim' : r < .1 ? 'medio' : 'bom';
-      add({ area: 'tema', nome: 'Tema', peso: 50, falta: (.1 - r) * 100, estado: est, numero: `${foi.length} de ${pub.length}`, meta: '1 em cada 10',
+      add({ area: 'tema', nome: 'Tema', peso: 50, falta: (.1 - r) * 100, estado: est, valor: med, numero: `${foi.length} de ${pub.length}`, meta: '1 em cada 10',
         frase: { ruim: 'Nenhum tema estourou', medio: 'Poucos temas estouram', bom: 'Alguns temas estouram' }[est],
         explica: `O Short normal do canal faz ${n(med)} views. ${foi.length ? `${foi.length === 1 ? 'Só 1 passou' : `${foi.length} passaram`} do dobro disso.` : 'Nenhum chegou ao dobro disso.'}`,
         prova: `Melhores: ${ord.slice(0, 2).map((v) => `“${v.titulo}”`).join(' e ')}. Piores: ${ord.slice(-2).map((v) => `“${v.titulo}”`).join(' e ')}.`,
@@ -143,7 +143,7 @@
     const tv = c.totais.views || 0;
     if (tv >= 1000) {
       const p = (c.totais.subs || 0) / tv * 1000, est = estado(p, METAS.inscritos);
-      add({ area: 'inscritos', nome: 'Views que viram inscrito', peso: 30, falta: (METAS.inscritos[1] - p) * 5, estado: est, numero: d1(p), meta: d1(METAS.inscritos[1]),
+      add({ area: 'inscritos', nome: 'Views que viram inscrito', peso: 30, falta: (METAS.inscritos[1] - p) * 5, estado: est, valor: p, numero: d1(p), meta: d1(METAS.inscritos[1]),
         frase: { ruim: 'Quase ninguém se inscreve', medio: 'Poucas views viram inscrito', bom: 'O canal converte bem' }[est],
         explica: `A cada 1.000 views, entram ${d1(p)} inscritos.`, prova: '',
         faca: ['Diga no fim, em até 3 segundos, o que a pessoa ganha se seguir o canal.', 'Mantenha cor, voz e tema parecidos para a pessoa reconhecer o canal.'] });
@@ -161,5 +161,36 @@
     const principal = itens.find((i) => i.estado === 'ruim' || i.estado === 'medio') || null;
     return { pouco, principal, itens, origem, visto: dc.visto || '', shorts: shorts.length, longos: longos.length, vS, vL };
   }
+  /** Mede a mesma coisa só nos vídeos postados depois da aprovação. {v, n}: n = quantos vídeos entraram na conta. */
+  function medirDepois(c, area, desde, ctr) {
+    const t0 = Date.parse(desde + 'T23:59:59-03:00');
+    if (area === 'capa') return { v: ctr ? ctr.v : null, n: null };
+    if (area === 'inscritos') { const s = (c.serie || []).filter((x) => x.dia > desde), v = soma(s, (x) => x.views); return { v: v >= 500 ? soma(s, (x) => x.subs) / v * 1000 : null, n: null }; }
+    const longo = area === 'inicio' || area === 'retLongo';
+    const vs = (c.videos || []).filter((v) => Date.parse(v.publicado) > t0 && v.views >= (longo ? 20 : 50) && v.dur && (v.dur > SHORT_MAX) === longo);
+    let v = null, usados = vs;
+    if (vs.length) {
+      if (area === 'gancho') { usados = vs.filter((x) => x.engajadas != null); const p = soma(usados, (x) => x.views); v = p ? soma(usados, (x) => x.engajadas) / p * 100 : null; }
+      else if (area === 'tema') v = mediana(vs.map((x) => x.views));
+      else if (area === 'inicio') { usados = vs.filter((x) => x.curva && x.curva.length); v = media(usados, (x) => valorNaCurva(x.curva, 30 / x.dur), (x) => x.views); }
+      else { usados = vs.filter((x) => x.ret != null); v = media(usados, (x) => x.ret, (x) => x.views); }
+    }
+    return { v, n: usados.length };
+  }
+
+  /** Até 2 ajustes por canal ao mesmo tempo (novos + em teste): com mais que isso não dá para saber o que funcionou. */
+  function propostasNovas(canalId, d, est, agora) {
+    if (!d) return [];
+    const lista = (g.PROPOSTAS || {})[canalId] || [], emTeste = est.ajustes.filter((a) => a.estado === 'teste'), out = [];
+    const areaDe = (id) => (lista.find((p) => p.id === id) || {}).area, ocupadas = new Set(emTeste.map((a) => areaDe(a.id)));
+    for (const i of d.itens) {
+      if (out.length >= 2 - emTeste.length) break;
+      if (!['ruim', 'medio'].includes(i.estado) || ocupadas.has(i.area)) continue;
+      const p = lista.find((x) => x.area === i.area && !est.ajustes.some((a) => a.id === x.id) && !(est.recusados[x.id] && (agora || Date.now()) - Date.parse(est.recusados[x.id]) < 30 * 864e5));
+      if (p) { out.push({ ...p, item: i }); ocupadas.add(i.area); }
+    }
+    return out;
+  }
+  g.medirDepois = medirDepois; g.propostasNovas = propostasNovas;
   g.diagnosticar = diagnosticar; g.METAS_DIAGNOSTICO = METAS;
 })(typeof window !== 'undefined' ? window : globalThis);

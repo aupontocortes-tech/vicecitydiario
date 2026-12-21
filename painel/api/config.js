@@ -6,6 +6,7 @@
 
 import crypto from 'crypto';
 import { OWNER, obterCanal } from './canais.js';
+import '../propostas.js';
 
 const PATH = 'CONFIG_CANAL.md';
 const BRANCH = 'main';
@@ -266,6 +267,65 @@ export async function lerMutarGravar(token, canal, mutator, mensagem) {
   }
 }
 
+// ===== Propostas do robô (tela Análise): ajustes aprovados ficam no topo do arquivo que o robô lê =====
+const SECAO_AJUSTES = 'AJUSTES APROVADOS PELO THIAGO NO APP — VALEM MAIS que qualquer outra regra deste arquivo em conflito';
+const MAX_TESTES = 2;
+const hojeISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+
+/** O Análise Shinobi não tem robô de roteiro: os ajustes vão para um arquivo próprio, lido por quem escreve. */
+function canalDosAjustes(canal) {
+  return canal.id === 'ms'
+    ? { ...canal, configPath: 'naruto/AJUSTES_ROTEIRO.md', arquivoInicial: '# Ajustes de roteiro do Análise Shinobi\n\nAprovados pelo Thiago no app. Ler antes de escrever roteiro.\n' }
+    : canal;
+}
+
+export function lerAjustes(md) {
+  const ajustes = [], recusados = {};
+  for (const l of String(md || '').split('\n')) {
+    const a = l.match(/^- \[(TESTE|FIXO)\] (.*) <!--ajuste (\S+) (\d{4}-\d{2}-\d{2}) (\S+)-->\s*$/);
+    if (a) ajustes.push({ estado: a[1].toLowerCase(), ordem: a[2], id: a[3], desde: a[4], base: a[5] === 'x' ? null : Number(a[5]) });
+    const r = l.match(/^<!--recusado (\S+) (\d{4}-\d{2}-\d{2})-->\s*$/);
+    if (r) recusados[r[1]] = r[2];
+  }
+  return { ajustes, recusados };
+}
+
+/** Reescreve só a nossa seção; o resto do arquivo fica igual. Se não existe, entra antes da primeira seção. */
+export function gravarAjustes(md, { ajustes, recusados }) {
+  const linhas = String(md || '').replace(/\r\n/g, '\n').split('\n'), cab = `## ${SECAO_AJUSTES}`;
+  let ini = linhas.findIndex((l) => l.trim() === cab), fim;
+  if (ini >= 0) { fim = linhas.findIndex((l, i) => i > ini && /^##\s/.test(l)); if (fim < 0) fim = linhas.length; }
+  else { ini = linhas.findIndex((l) => /^##\s/.test(l)); if (ini < 0) ini = linhas.length; fim = ini; }
+  const bloco = ajustes.length || Object.keys(recusados).length ? [cab,
+    ...(ajustes.length ? ['TESTE = em teste, siga em todo vídeo novo. FIXO = já deu certo, continue seguindo.'] : []),
+    ...ajustes.map((a) => `- [${a.estado.toUpperCase()}] ${a.ordem} <!--ajuste ${a.id} ${a.desde} ${a.base == null ? 'x' : a.base}-->`),
+    ...Object.entries(recusados).map(([id, d]) => `<!--recusado ${id} ${d}-->`), ''] : [];
+  const antes = linhas.slice(0, ini); if (bloco.length && antes.length && antes[antes.length - 1].trim()) antes.push('');
+  return [...antes, ...bloco, ...linhas.slice(fim)].join('\n').trimEnd() + '\n';
+}
+
+function mudarAjustes(estado, canalId, { acao, id, base }) {
+  const erro = (m) => { const e = new Error(m); e.codigo = 400; throw e; };
+  const p = (globalThis.PROPOSTAS[canalId] || []).find((x) => x.id === id);
+  const { ajustes, recusados } = estado, i = ajustes.findIndex((a) => a.id === id);
+  if (acao === 'aprovar') {
+    if (!p) erro('Proposta não encontrada.');
+    if (i >= 0) return;
+    if (ajustes.filter((a) => a.estado === 'teste').length >= MAX_TESTES) erro('Já há 2 ajustes em teste. Decida um deles antes.');
+    delete recusados[id];
+    ajustes.push({ estado: 'teste', ordem: p.ordem, id, desde: hojeISO(), base: Number.isFinite(base) ? Math.round(base * 100) / 100 : null });
+  } else if (acao === 'recusar') {
+    if (!p) erro('Proposta não encontrada.');
+    recusados[id] = hojeISO();
+  } else if (acao === 'manter') {
+    if (i < 0) erro('Ajuste não encontrado.');
+    ajustes[i].estado = 'fixo';
+  } else if (acao === 'tirar') {
+    if (i < 0) erro('Ajuste não encontrado.');
+    ajustes.splice(i, 1); recusados[id] = hojeISO();
+  } else erro('Ação inválida.');
+}
+
 function responderJson(res, status, obj, cache = false) {
   if (cache) {
     res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=60');
@@ -328,6 +388,11 @@ export default async function handler(req, res) {
       return responderJson(res, 503, { erro: 'Repositório deste canal ainda não configurado.' });
     }
 
+    if (method === 'GET' && new URL(req.url || '/', 'http://x').searchParams.get('propostas')) {
+      const arq = await lerArquivo(token, canalDosAjustes(canal));
+      return responderJson(res, 200, lerAjustes(arq?.texto));
+    }
+
     if (method === 'GET') {
       const arq = await lerArquivo(token, canal);
       if (!arq) {
@@ -358,6 +423,18 @@ export default async function handler(req, res) {
 
     if (!senhaCorreta(body.senha, senhaEnv)) {
       return responderJson(res, 401, { erro: 'Senha errada' });
+    }
+
+    // ========== Propostas do robô ==========
+    if (body.tipo === 'proposta') {
+      const id = String(body.id || ''), acao = String(body.acao || '');
+      let estado;
+      await lerMutarGravar(token, canalDosAjustes(canal), (md) => {
+        estado = lerAjustes(md);
+        mudarAjustes(estado, canal.id, { acao, id, base: body.base == null ? NaN : Number(body.base) });
+        return gravarAjustes(md, estado);
+      }, `App: ${acao} proposta ${id.replace(/[^\w-]/g, '').slice(0, 40)}`);
+      return responderJson(res, 200, { ok: true, ...estado });
     }
 
     // ========== Pausar horário do canal escolhido ==========

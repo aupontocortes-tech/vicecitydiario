@@ -58,6 +58,10 @@ summary{cursor:pointer;font-weight:700;font-size:.92rem;min-height:28px}
 .dg{border-top:1px solid var(--linha)}.dg:first-of-type{border-top:0}.dg summary{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;min-height:52px;padding:8px 0;list-style:none}.dg summary::-webkit-details-marker{display:none}
 .dg summary small{display:block;color:var(--suave);font-weight:600;font-size:.79rem}.dg summary>b{font-size:1.05rem;font-weight:800;white-space:nowrap}.dg>div{padding:0 0 12px}
 .ctr{margin-top:10px}.ctr label{font-size:.86rem;font-weight:700}.ctr a{color:#7dbbff;font-size:.86rem;font-weight:700;display:inline-block;padding:8px 0}
+#pbt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:var(--card);border-radius:14px;padding:8px 14px;margin-bottom:8px;font-size:.92rem;font-weight:700;text-align:left}#pbt span{flex:1}#pbt i{font-style:normal;font-size:.76rem;font-weight:800;background:var(--amarelo);color:#111;border-radius:10px;padding:2px 9px}#pbt em{font-style:normal;color:var(--suave)}
+#pdl{border:0;margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);color:var(--txt);border-radius:20px 20px 0 0;padding:14px 14px calc(84px + env(safe-area-inset-bottom))}#pdl::backdrop{background:rgba(0,0,0,.6)}
+.ptop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.ptop h2{font-size:1.15rem;font-weight:800}.ptop button{min-height:44px;padding:0 12px;font-weight:700;color:var(--suave)}
+.pp h3{font-size:1.05rem;line-height:1.3;font-weight:800;margin:4px 0}.pp p{font-size:.9rem;line-height:1.45;margin-top:4px}.pp small{color:var(--suave);font-size:.79rem;font-weight:700}.pac{display:flex;gap:8px;margin-top:12px}.pac button{flex:1;min-height:46px;border-radius:12px;background:var(--card2);font-weight:700;font-size:.92rem}.pac .sim{background:var(--laranja);color:#17110a}.pac button:disabled{opacity:.5}
 #msg{color:var(--suave);font-size:.86rem}#msg:not(:empty){margin-bottom:8px}
 </style>
 </head>
@@ -67,10 +71,12 @@ summary{cursor:pointer;font-weight:700;font-size:.92rem;min-height:28px}
 <div class="fil" id="fil"></div>
 <div id="msg" role="status"></div>
 <div id="tela"></div>
+<dialog id="pdl" aria-labelledby="ptit"></dialog>
 <details class="bl" id="con"><summary>Contas do Google</summary><div class="lig" id="lig"></div></details>
 </div>
 <script src="/canais-ui.js?v=4"></script>
-<script src="/diagnostico.js?v=1"></script>
+<script src="/propostas.js?v=1"></script>
+<script src="/diagnostico.js?v=2"></script>
 <script>
 const $=(i)=>document.getElementById(i),CH='vcd_painel_senha',NOMES={vcd:'Leonida Daily',nv:'Nunca Visto',ms:'Análise Shinobi',vf:'Veil Frequency',pc:'Poder em Crise'};
 let dias=28,quem='todos',met='views',D=null,pedido=0;
@@ -123,6 +129,37 @@ const resto=d.itens.filter(i=>i!==p||d.pouco);
 if(resto.length)h+=`<div class="bl"><h2>${p&&!d.pouco?'O resto do canal':'Ponto por ponto'}</h2>${resto.map(i=>`<details class="dg"><summary><span>${esc(i.nome)}<small>${esc(i.frase)}</small></span><b>${esc(i.numero)}</b>${chip(i)}</summary><div><p>${esc(i.explica)}${i.meta?` A meta é ${esc(i.meta)}.`:''}</p>${i.prova?`<p class="pv">${esc(i.prova)}</p>`:''}${passos(i)}${campoCtr(i,c.id)}</div></details>`).join('')}</div>`;
 if(d.origem||d.visto)h+=`<div class="bl"><h2>Bom saber</h2>${d.origem?`<p class="nota">${esc(d.origem)}</p>`:''}${d.visto?`<p class="nota" style="margin-top:6px">${esc(d.visto)}</p>`:''}</div>`;
 return h}
+// ---------- Propostas do robô: ele propõe, o Thiago decide ----------
+const AJ={},AREA={gancho:['pessoas que ficam no Short','%'],retencao:['quanto assistem do Short','%'],retLongo:['quanto assistem do longo','%'],inicio:['quem fica até os 30 s','%'],capa:['cliques na capa','%'],tema:['views de um Short comum',''],inscritos:['inscritos a cada 1.000 views','']};
+const comRobo=(id)=>id!=='ms',num=(v,a)=>v==null?'—':(a==='tema'?fmt(Math.round(v)):a==='capa'||a==='inscritos'?(Math.round(v*10)/10).toLocaleString('pt-BR'):Math.round(v))+AREA[a][1];
+async function lerAj(id){try{const r=await fetch('/api/config?canal='+id+'&propostas=1');if(!r.ok)throw 0;const j=await r.json();if(!Array.isArray(j.ajustes))throw 0;AJ[id]=j}catch{AJ[id]={erro:true,ajustes:[],recusados:{}}}if(quem===id)botaoProp()}
+function botaoProp(){const b=$('pbt');if(!b||!D)return;const c=D.canais.find(x=>x.id===quem),e=AJ[quem];b.hidden=!e||e.erro;if(b.hidden)return;
+const n=propostasNovas(c.id,diag(c),e).length,t=e.ajustes.filter(a=>a.estado==='teste').length;
+b.innerHTML=`<span>💡 ${comRobo(c.id)?'Propostas do robô':'Propostas para o roteiro'}</span>${n?`<i>${n} nova${n>1?'s':''}</i>`:`<em>${t?t+' em teste':'nenhuma agora'}</em>`}<em>›</em>`;if($('pdl').open)folhaProp()}
+// antes x depois. Os números do YouTube atrasam 2 a 3 dias: por isso só fecha a conta no 10º dia
+function placar(c,a,ar){const dd=Math.floor((Date.now()-Date.parse(a.desde+'T00:00:00-03:00'))/864e5),m=medirDepois(c,ar,a.desde,ctrDe(c.id)),nv=m.n==null?'':` em ${m.n} vídeo${m.n===1?'':'s'} novo${m.n===1?'':'s'}`;
+const linha=`${AREA[ar][0][0].toUpperCase()+AREA[ar][0].slice(1)}: ${num(a.base,ar)} antes, ${m.v==null?'ainda sem número':num(m.v,ar)+' agora'+nv}.`;
+if(dias<28)return{pronto:dd>=10,txt:'Toque em “28 dias” para ver o antes e depois.'};
+if(dd<10)return{pronto:false,txt:`${linha} O resultado sai em ${10-dd} dia${10-dd===1?'':'s'}.`};
+if(a.base==null||m.v==null||(m.n!=null&&m.n<3))return{pronto:true,txt:`${linha} Ainda tem pouco vídeo novo para saber se funcionou.`};
+if(ar==='capa'&&m.v===a.base)return{pronto:true,txt:'Digite a taxa de cliques nova do Studio, em “Capa e título”, para comparar.'};
+const pct=AREA[ar][1]==='%'&&ar!=='capa',df=pct?m.v-a.base:(m.v/Math.max(a.base,.01)-1)*100,lim=pct?3:10;
+return{pronto:true,txt:`${linha} ${df>=lim?'Melhorou: vale manter.':df<=-lim?'Piorou: melhor tirar.':'Quase não mudou.'}`}}
+function folhaProp(){const c=D.canais.find(x=>x.id===quem),e=AJ[quem],rb=comRobo(c.id),lst=PROPOSTAS[c.id]||[],nov=propostasNovas(c.id,diag(c),e),inf=(a)=>lst.find(p=>p.id===a.id)||{titulo:'Ajuste antigo',area:null};
+const bt=(ac,id,t,cl='')=>`<button class="${cl}" data-pa="${ac}" data-pi="${esc(id)}">${t}</button>`,ts=e.ajustes.filter(a=>a.estado==='teste'),fx=e.ajustes.filter(a=>a.estado==='fixo');
+let h=`<div class="ptop"><h2 id="ptit">${rb?'Propostas do robô':'Propostas para o roteiro'}</h2><button data-pf>Fechar</button></div><p id="pmsg" class="nota" role="status"></p>`;
+h+=nov.map(p=>`<div class="bl pp"><small>${esc(c.nome)} · ${esc(p.item.nome)}</small><h3>${esc(p.titulo)}</h3><p><b>Por quê:</b> ${esc(p.item.explica)}</p><p><b>O que muda:</b> ${esc(p.mostra)}</p><div class="pac">${bt('recusar',p.id,'Agora não')}${bt('aprovar',p.id,rb?'Aprovar':'Quero testar','sim')}</div></div>`).join('');
+if(!nov.length)h+=`<div class="bl"><p class="nota">${ts.length>=2?'Já tem 2 ajustes em teste. As próximas propostas aparecem quando você decidir sobre eles.':'Nenhuma proposta nova agora.'}</p></div>`;
+if(ts.length)h+=`<div class="bl"><h2>Em teste</h2>${ts.map(a=>{const p=inf(a),r=p.area?placar(c,a,p.area):{pronto:true,txt:''};return`<div class="com pp"><b>${esc(p.titulo)}</b><p>${esc(r.txt)}</p><div class="pac">${bt('tirar',a.id,'Tirar')}${r.pronto?bt('manter',a.id,'Manter','sim'):''}</div></div>`}).join('')}</div>`;
+if(fx.length)h+=`<div class="bl"><h2>Já faz parte do canal</h2>${fx.map(a=>`<div class="com pp"><b>${esc(inf(a).titulo)}</b><div class="pac">${bt('tirar',a.id,'Tirar')}</div></div>`).join('')}</div>`;
+h+=`<p class="nota">${rb?'Nada muda sem você aprovar. O robô segue o ajuste a partir do próximo vídeo.':'Nada é obrigatório. O que você escolher fica anotado para os próximos roteiros.'}</p>`;
+$('pdl').innerHTML=h}
+async function agirProp(b){const id=quem,c=D.canais.find(x=>x.id===id),pi=b.dataset.pi,ac=b.dataset.pa,p=(PROPOSTAS[id]||[]).find(x=>x.id===pi),it=p&&(diag(c)||{itens:[]}).itens.find(i=>i.area===p.area);
+$('pdl').querySelectorAll('.pac button').forEach(x=>x.disabled=true);$('pmsg').textContent='Salvando…';let av='';
+try{const r=await fetch('/api/config?canal='+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha:ler(CH),tipo:'proposta',acao:ac,id:pi,base:it?it.valor:null})}),j=await r.json();
+if(r.ok){AJ[id]={ajustes:j.ajustes,recusados:j.recusados};av={aprovar:comRobo(id)?'Aprovado. O robô segue a partir do próximo vídeo.':'Anotado para os próximos roteiros.',recusar:'Tudo bem, não vou propor isso por 30 dias.',manter:'Pronto, agora faz parte do canal.',tirar:'Tirado.'}[ac]}else av=j.erro||'Não consegui salvar.'}catch{av='Sem conexão. Tente de novo.'}
+if(quem===id){botaoProp();folhaProp();$('pmsg').textContent=av;$('pdl').scrollTop=0}}
+
 // linha do canal na aba Todos: usa o diagnóstico; sem ele, o resumo simples
 function resumo(c){const d=diag(c);if(!d||d.pouco||!d.principal)return melhorar(c)[0];const p=d.principal;return[(p.estado==='ruim'?200:100)+p.peso,EST[p.estado][1],p.estado==='ruim'?'!':'~',esc(p.frase),esc(p.explica)]}
 
@@ -135,13 +172,13 @@ const s=junta(cs),t=total(cs);
 const card=(k,v,x)=>`<button class="num ${met===k?'on':''}" data-m="${k}" style="--c:${M[k].c}" aria-pressed="${met===k}"><span>${M[k].n}</span><b>${v}</b>${x}</button>`;
 let h=`<div class="nums">${card('views',curto(t.views),selo(tend(s,'views')))}${card('subs',curto(t.insc),`<small class="${t.subs>0?'sobe':'est'}">${t.subs>0?'+':''}${fmt(t.subs)} novos</small>`)}${card('ret',t.ret==null?'—':t.ret+'%',selo(tend(s,'ret')))}</div>
 <div class="bl"><div class="leit" id="leit"></div>${grafico(s,met)}</div>`;
-if(um){const d=diag(um);h+=d?telaDiag(um,d):`<div class="bl"><h2>O que melhorar</h2>${melhorar(um).map(x=>itemM(x)).join('')}</div>`;
+if(um){const d=diag(um);if(d&&PROPOSTAS[um.id])h+='<button id="pbt" aria-haspopup="dialog" hidden></button>';h+=d?telaDiag(um,d):`<div class="bl"><h2>O que melhorar</h2>${melhorar(um).map(x=>itemM(x)).join('')}</div>`;
 if(um.top.length)h+=`<div class="bl"><h2>Vídeos que mais renderam</h2>${um.top.map(v=>`<a class="vd" href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><b>${esc(v.titulo)}</b><small>${fmt(v.views)} views · retenção ${v.ret}%</small></span></a>`).join('')}</div>`;
 h+=`<div class="bl"><h2>Comentários</h2>${um.comentarios.length?um.comentarios.map(m=>`<div class="com"><small>${esc(m.autor)} · ${new Date(m.quando).toLocaleDateString('pt-BR')}</small>${m.pergunta?'<i>pergunta</i>':''}<br>${esc(m.texto)}</div>`).join(''):'<p class="nota">Nenhum comentário ainda.</p>'}</div>`}
 else{h+=`<div class="bl"><h2>O que melhorar</h2>${ok.map(c=>[resumo(c),c.id]).sort((a,b)=>b[0][0]-a[0][0]).map(x=>itemM(...x)).join('')}</div>
 <div class="bl"><h2>Seus canais</h2>${ok.slice().sort((a,b)=>(b.totais.views||0)-(a.totais.views||0)).map(c=>`<button class="can" data-q="${c.id}">${ico(c.id)}<span><b>${esc(c.nome)}</b><small>${fmt(c.inscritos)} inscritos</small></span>${mini(c.serie)}<span class="d"><b>${curto(c.totais.views||0)}</b>${selo(tend(c.serie,'views'))}</span></button>`).join('')}</div>`}
 h+=`<p class="nota" style="margin:0 2px 8px">▲ ▼ comparam a metade mais nova do período com a mais antiga. Dados de ${dm(D.periodo.ini)} a ${dm(D.periodo.fim)}.</p>`;
-$('tela').innerHTML=h;leitura(s)}
+$('tela').innerHTML=h;leitura(s);if($('pbt')){if(AJ[quem]&&!AJ[quem].erro)botaoProp();else lerAj(quem)}}
 function leitura(s){const L=$('leit'),g=$('g');if(!s.length)return;const k=met,m=M[k];const base=()=>{L.innerHTML=`<b>${k==='subs'?'Inscritos novos':m.n} por dia</b><span>toque no gráfico</span>`};base();
 if(g)g.onclick=(e)=>{const r=g.getBoundingClientRect(),n=s.length,i=Math.min(n-1,Math.max(0,Math.round((e.clientX-r.left)/r.width*(n-1)))),v=s[i][k]||0,mx=Math.max(...s.map(x=>x[k]||0),1),x=n<2?180:4+i*352/(n-1),y=130-Math.max(v,0)/mx*116;
 L.innerHTML=`<b>${fmt(Math.round(v))}${m.s||''} ${k==='subs'?'novos':k==='views'?'views':'de retenção'}</b><span>dia ${dm(s[i].dia)}</span>`;$('cur').innerHTML=`<line x1="${x}" x2="${x}" y1="14" y2="130" stroke="#6b717c"/><circle cx="${x}" cy="${y}" r="5" fill="#fff"/>`}}
@@ -159,7 +196,8 @@ if(!r.ok){$('msg').textContent=j.erro||'Não consegui carregar.';if(r.status===4
 $('login').hidden=true;$('msg').textContent='';D=j;gravar(chave,JSON.stringify(j));desenhar()}
 catch(e){if(n===pedido)$('msg').textContent=velho?'Sem conexão: mostrando os últimos números salvos.':'Não consegui carregar. Confira a internet e abra de novo.'}}
 
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+document.addEventListener('click',e=>{if(e.target===$('pdl')){$('pdl').close();return}const b=e.target.closest('button');if(!b)return;
+if(b.id==='pbt'){folhaProp();$('pdl').showModal();return}if('pf' in b.dataset){$('pdl').close();return}if(b.dataset.pa){agirProp(b);return}
 if(b.dataset.q){quem=b.dataset.q;desenhar();scrollTo(0,0);const a=document.querySelector('#fil .on');if(a)a.scrollIntoView({inline:'center',block:'nearest'})}
 else if(b.dataset.m){met=b.dataset.m;desenhar()}
 else if(b.dataset.con)conectar(b.dataset.con)
