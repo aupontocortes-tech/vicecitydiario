@@ -90,7 +90,8 @@ export default async function handler(req, res) {
       } catch (e) {}
       const shortsNV = [];
       try {
-        await Promise.all(['01','02','03','04','05','06','07','08','09','10','11','12'].map(async (n) => {
+        const lr = await fetch(`https://api.github.com/repos/${OWNER}/nuncavisto/contents/shorts_urubu?ref=main`, { headers: headersGithub(token) });   // pasta de TODOS os Shorts manuais do canal (o nome é antigo)
+        if (lr.ok) await Promise.all((await lr.json()).filter((x) => x.type === 'dir' && /^\d+$/.test(x.name)).map(async ({ name: n }) => {
           const mr = await fetch(`https://api.github.com/repos/${OWNER}/nuncavisto/contents/shorts_urubu/${n}/meta.json?ref=main`, { headers: headersGithub(token) });
           if (mr.ok) { const m = JSON.parse(Buffer.from((await mr.json()).content, 'base64').toString('utf8')); shortsNV.push({ id: n, titulo: m.titulo, estado: m.estado, link: m.link || '', ordem: m.ordem || +n }); }
         }));

@@ -121,28 +121,6 @@
       color: var(--texto-suave);
     }
 
-    /* Botões do menu: todos do mesmo tamanho, cada um com a sua cor */
-    .atalhos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
-    .atalhos a {
-      --c: #28e6dc;
-      display: flex; align-items: center; justify-content: center; text-align: center;
-      min-height: 60px; padding: 8px 10px; border-radius: 14px;
-      font-size: 1rem; font-weight: 800; line-height: 1.2;
-      background: var(--c); color: #14101c; box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
-    }
-    .atalhos a[hidden] { display: none; }
-    .atalhos a:hover { text-decoration: none; filter: brightness(1.08); }
-    .atalhos a:active { transform: scale(.97); }
-    .atalhos a#link-producao { --c: #ff9a1f; }
-    .atalhos a#link-canais { --c: #4da3ff; }
-    .atalhos a#link-sugestoes { --c: #ffde28; }
-    .atalhos a#link-roteiros { --c: #28e6dc; }
-    .atalhos a#link-longos { --c: #b79bff; }
-    .atalhos a#link-nvshorts { --c: #6fe39a; }
-    .atalhos a#link-tiktok { --c: #ff85bd; }
-    .atalhos a#atalho-instalar { --c: #d5d0de; }
-    .dica-arrastar { grid-column: 1 / -1; text-align: center; font-size: .85rem; color: var(--texto-suave); }
-
     /* ===== Banner instalar app (na frente, no topo) ===== */
     .banner-instalar {
       display: none;
@@ -1348,6 +1326,7 @@
       .videos { grid-template-columns: 1fr 1fr 1fr; }
     }
   </style>
+<link rel="stylesheet" href="/app.css?v=1">
 </head>
 <body>
   <div class="wrap">
@@ -1366,17 +1345,6 @@
       </div>
     </header>
 
-    <nav class="atalhos" aria-label="Navegação do painel">
-      <a href="/producao.html" id="link-producao" hidden>🎬 Produção</a>
-      <a href="/canais.html" id="link-canais">📊 Análise</a>
-      <a href="/sugestoes.html" id="link-sugestoes">💡 Sugestões de vídeo</a>
-      <a href="/roteiros.html" id="link-roteiros">📝 Ver roteiros</a>
-      <a href="/longos.html" id="link-longos" hidden>🎞️ Vídeos longos</a>
-      <a href="/nv-shorts.html" id="link-nvshorts" hidden>🦅 Shorts do urubu</a>
-      <a href="/tiktok.html" id="link-tiktok">🎵 TikTok</a>
-      <a href="#instalar-app" id="atalho-instalar">📲 Baixar no celular</a>
-      <span class="dica-arrastar">Arraste a tela para a esquerda para abrir a Análise</span>
-    </nav>
 
     <!-- Mensagem na frente: baixar / instalar o app -->
     <aside id="instalar-app" class="banner-instalar" role="region" aria-label="Instalar aplicativo">
@@ -1398,8 +1366,6 @@
         <span class="pulse" aria-hidden="true"></span>
         Carregando…
       </span>
-      <span id="fuso">Horário de Brasília</span>
-      <span>Toque num vídeo para assistir aqui</span>
     </div>
 
     <div class="layout">
@@ -1568,6 +1534,7 @@
     function renderBotoesAcao() {
       const box = document.getElementById('botoes-acao');
       const rotinas = uiCanal().rotinas;
+      box.closest('section').hidden = !rotinas.length;   // canal sem botão de robô: não mostra quadro vazio
       box.classList.toggle('um', rotinas.length < 2);
       box.innerHTML = rotinas.map((r) => `
         <button type="button" class="btn-acao ${r.classe}" data-tipo="${escapar(r.tipo)}">
@@ -1591,12 +1558,6 @@
         const ativo = btn.getAttribute('data-canal') === ui.id;
         btn.setAttribute('aria-pressed', ativo ? 'true' : 'false');
       });
-      const linkR = document.getElementById('link-roteiros');
-      if (linkR) linkR.href = `/roteiros.html?canal=${ui.id}`;
-      const linkT = document.getElementById('link-tiktok');
-      if (linkT) { linkT.href = `/tiktok.html?canal=${ui.id}`; linkT.hidden = ui.id === 'vf'; }
-      const linkP = document.getElementById('link-producao');
-      if (linkP) linkP.hidden = ui.id !== 'ms';
       const secA = document.getElementById('sec-agendados');
       if (secA) {
         secA.hidden = true;
@@ -1610,16 +1571,6 @@
           secA.hidden = false;
         }).catch(() => {});
       }
-      const linkNV = document.getElementById('link-nvshorts'); if (linkNV) linkNV.hidden = ui.id !== 'nv';
-      const linkL = document.getElementById('link-longos');
-      if (linkL) {   // só aparece no canal que tem vídeo longo (para não poluir o app)
-        linkL.href = `/longos.html?canal=${ui.id}`; linkL.hidden = true;
-        fetch(`/api/longos?canal=${encodeURIComponent(ui.id)}`).then((r) => r.json()).then((d) => {
-          if (canalAtual() === ui.id && ((d.fila || []).length || (d.publicados || []).length)) linkL.hidden = false;
-        }).catch(() => {});
-      }
-      const link = document.getElementById('link-sugestoes');
-      if (link) link.href = `/sugestoes.html?canal=${ui.id}`;
       renderBotoesAcao();
     }
 
@@ -2645,11 +2596,14 @@
       ocultarBannerPorDias(7);
     });
 
-    document.getElementById('atalho-instalar').addEventListener('click', (ev) => {
-      ev.preventDefault();
-      mostrarBannerInstalar(true);
-      document.getElementById('instalar-app').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    // botão "Baixar no celular" do menu Mais
+    if (new URLSearchParams(location.search).has('instalar')) {
+      if (jaEstaInstalado()) {
+        document.getElementById('texto-instalar').textContent = 'O aplicativo já está instalado neste celular.';
+        document.getElementById('btn-instalar-app').hidden = true;
+      }
+      setTimeout(() => { mostrarBannerInstalar(true); document.getElementById('instalar-app').scrollIntoView({ block: 'start' }); }, 0);
+    }
 
     // O card grande só abre sozinho no celular.
     // No notebook ele fica escondido até a pessoa tocar em "Baixar no celular",
@@ -2665,13 +2619,6 @@
       });
     }
   </script>
-<script>
-/* arrastar a tela para o lado troca entre o app e a Análise */
-(function(){let x=0,y=0,t=0,ok=false;
-const rola=(e)=>{for(;e&&e!==document.body;e=e.parentElement){if(/^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO)$/.test(e.tagName))return true;if(e.scrollWidth>e.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(e).overflowX))return true}return false};
-addEventListener('touchstart',e=>{ok=e.touches.length===1&&!rola(e.target);x=e.touches[0].clientX;y=e.touches[0].clientY;t=Date.now()},{passive:true});
-addEventListener('touchend',e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
-if(Math.abs(dx)>90&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-t<700&&dx<0)location.href='/canais.html'},{passive:true})})();
-</script>
+<script src="/nav.js?v=1"></script>
 </body>
 </html>

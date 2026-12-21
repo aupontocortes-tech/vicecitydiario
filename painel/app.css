@@ -1,0 +1,41 @@
+/* Visual comum a todas as telas: barra de baixo, Análise deslizante, menos espaço vazio */
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))!important;overflow-x:hidden}
+html,body{font-size:16px!important}
+.wrap{padding-top:12px!important;padding-bottom:16px!important}
+.seletor-canal{margin-bottom:12px!important;gap:6px!important}
+.seletor-canal .btn-canal{min-height:40px!important;padding:6px 14px!important;font-size:.88rem!important;flex:1 0 auto!important}
+header.app-header{gap:10px;margin-bottom:10px}
+.logo,.logo-sigla{width:42px!important;height:42px!important}
+.brand h1{font-size:1.25rem!important}.brand p{font-size:.82rem!important;margin-top:0!important}
+.inscritos .num{font-size:1.2rem!important}
+.meta-linha{margin-bottom:12px!important}
+section{margin-bottom:18px!important}section h2{margin-bottom:8px!important}
+.card,.card-acao{padding:12px!important}
+.stat{padding:9px 12px!important}.stat .label{font-size:.72rem!important}.stat .valor{font-size:1.3rem!important;margin-top:0!important}.stat.destaque .valor{font-size:1rem!important}
+.slots,.videos,.lista{gap:8px!important}
+.slot{padding:9px 12px!important;gap:4px 10px!important}.slot .hora{font-size:1.2rem!important}
+.slot .btn-pausa{min-height:40px!important;padding:6px 12px!important;font-size:.88rem!important}
+.aviso{padding:7px 10px!important;margin-bottom:8px!important;font-size:.85rem!important}
+.card-acao .desc{margin-bottom:8px!important;font-size:.85rem!important}
+/* botões de ação: mesma altura em todas as telas, largura do texto */
+.btn-acao{flex-direction:row!important;min-height:44px!important;padding:8px 14px!important;gap:8px!important}
+.btn-acao .icone{font-size:1.1rem!important}
+.botoes-acao.um{display:flex!important}
+.produzir,.ouvir,.btn-ver-mais,.assistir,.btn-yt,.btn-secao,.modal-senha-acoes .btn,.btn-instalar,.btn-instalar-depois,.btn-rosa,.btn-ghost,.acoes a,.acoes button{min-height:44px!important;padding:8px 16px!important;font-size:.92rem!important}
+.card .produzir,.card .ouvir{width:auto!important;margin-top:8px!important}
+.voltar,.nav-escondido{display:none!important}
+
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:900;display:flex;justify-content:center;background:#0e0f12;border-top:1px solid #2b2e35;padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
+.barra a,.barra button{all:unset;box-sizing:border-box;flex:1;max-width:120px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#a4a9b2;font:600 11.5px/1 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.barra svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.barra .on{color:#ff8a1f}
+.barra a:focus-visible,.barra button:focus-visible{outline:2px solid #ffd21f;outline-offset:-2px;border-radius:10px}
+.folha{position:fixed;inset:0;z-index:890;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.folha[hidden]{display:none}
+.folha div{width:min(100%,520px);background:#17191d;border-radius:18px 18px 0 0;padding:10px 12px calc(70px + env(safe-area-inset-bottom))}
+.folha a{display:flex;align-items:center;gap:12px;min-height:50px;padding:0 10px;color:#f2f3f5!important;font:600 16px system-ui,sans-serif;text-decoration:none;border-bottom:1px solid #2b2e35}
+.folha a:last-child{border:0}.folha a[hidden]{display:none}
+.painel-an{position:fixed;inset:0;z-index:800;background:#0c0d0f;transform:translateX(100%);visibility:hidden;will-change:transform;box-shadow:-10px 0 30px rgba(0,0,0,.5)}
+.painel-an.anima{transition:transform .26s cubic-bezier(.2,.8,.3,1)}
+.painel-an iframe{border:0;width:100%;height:100%;display:block}
+@media (prefers-reduced-motion:reduce){.painel-an.anima{transition:none}}

@@ -7,82 +7,141 @@
 <link rel="manifest" href="/manifest.json" />
 <link rel="icon" href="/app-icon-192.png" type="image/png" />
 <title>Análise dos canais</title>
+<link rel="stylesheet" href="/app.css?v=1">
 <style>
-:root{--bg:#0c0d0f;--card:#1b1d21;--laranja:#ff8a1f;--azul:#3d9bff;--amarelo:#ffd21f;--verm:#ff4d4d;--txt:#f2f3f5;--suave:#a4a9b2;--borda:#30343b}
+:root{--bg:#0c0d0f;--card:#17191d;--card2:#202329;--laranja:#ff8a1f;--azul:#3d9bff;--amarelo:#ffd21f;--verm:#ff5252;--txt:#f4f5f7;--suave:#a4a9b2;--linha:#2b2e35}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--txt);font:17px/1.5 "Segoe UI",system-ui,sans-serif}
-.wrap{width:min(100%,720px);margin:0 auto;padding:18px 16px 60px}
-a{color:var(--azul);text-decoration:none;font-weight:600}
-h1{font-size:1.45rem;color:var(--txt);margin:8px 0 2px}.sub{color:var(--suave);font-size:.9rem;margin-bottom:14px}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.row input{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--borda);background:var(--card);color:var(--txt);padding:0 12px;font:inherit}
-button{min-height:44px;border-radius:999px;border:1px solid var(--borda);background:var(--card);color:var(--txt);padding:0 16px;font:inherit;font-weight:700;cursor:pointer}
-button.on{background:var(--laranja);color:#17110a;border-color:transparent}
-.card{background:var(--card);border:1px solid var(--borda);border-radius:16px;padding:14px 16px;margin-bottom:14px}
-table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--borda)}th:first-child,td:first-child{text-align:left}th{color:var(--suave);font-weight:600;font-size:.8rem}
-.gt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 0 4px;font-weight:700}.sobe{color:var(--azul)}.cai{color:var(--verm)}.est{color:var(--suave)}.gt small{font-size:.85rem;font-weight:700;white-space:nowrap}
-.rol{overflow-x:auto}#barra button{flex:1 1 45%}#barra button.lig{border-color:var(--azul)}
-h2{font-size:1.15rem;margin-bottom:6px}.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
-.kpi{background:rgba(255,255,255,.05);border-radius:12px;padding:8px;text-align:center}.kpi b{display:block;font-size:1.4rem}.kpi span{font-size:.85rem;color:var(--suave)}
-.dica{background:rgba(255,210,31,.1);border-left:3px solid var(--amarelo);padding:8px 10px;border-radius:8px;margin:6px 0;font-size:.92rem}
-.com{border-top:1px solid var(--borda);padding:8px 0;font-size:.92rem}.com small{color:var(--suave)}.perg{color:var(--amarelo);font-weight:700}
-svg{width:100%;height:auto;display:block}.muted{color:var(--suave);font-size:.9rem}
+body{background:var(--bg);color:var(--txt);font:16px/1.4 "Segoe UI",system-ui,sans-serif}
+.w{width:min(100%,560px);margin:0 auto;padding:12px 14px 16px}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--amarelo);outline-offset:2px}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+h1{font-size:1.3rem;font-weight:800;letter-spacing:-.01em}
+.per{display:flex;background:var(--card);border-radius:10px;padding:3px}
+.per button{min-height:36px;padding:0 11px;border-radius:8px;font-size:.85rem;font-weight:700;color:var(--suave)}
+.per .on{background:var(--card2);color:var(--txt)}
+.fil{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 10px;padding:0 14px}
+.fil::-webkit-scrollbar{display:none}
+.fil button{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 13px 0 6px;border-radius:20px;background:var(--card);font-size:.86rem;font-weight:700;color:var(--suave)}
+.fil button.t{padding:0 15px}.fil .on{background:var(--txt);color:#111}
+.ico{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;background:#3a3e47;color:#fff;font-size:.72rem;font-weight:800}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.num{background:var(--card);border-radius:14px;padding:10px 10px 9px;text-align:left;border:2px solid transparent;min-width:0}
+.num.on{border-color:var(--c)}
+.num span{display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--suave);font-weight:600}
+.num span::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c)}
+.num b{display:block;font-size:1.45rem;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.num small{font-size:.76rem;font-weight:700}
+.sobe{color:#7dbbff}.cai{color:#ff7b7b}.est{color:var(--suave)}
+.bl{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.bl h2{font-size:1rem;font-weight:800;margin-bottom:6px}
+.leit{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.86rem;color:var(--suave)}.leit b{color:var(--txt);font-size:1rem}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.mel{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--linha);width:100%;text-align:left;font-size:.92rem}
+.mel:first-of-type,.can:first-of-type,.vd:first-of-type,.com:first-of-type{border-top:0;padding-top:2px}
+.sin{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:.85rem;font-weight:800;color:#111;background:var(--c)}
+.mel b{display:block}.mel p{color:var(--suave);font-size:.87rem}
+.can{display:grid;grid-template-columns:34px 1fr 76px auto;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--linha)}
+.can .ico{width:34px;height:34px}.can b{display:block;font-size:.93rem;line-height:1.25}.can small{color:var(--suave);font-size:.79rem}
+.can .d{text-align:right;min-width:64px}.can .d small{font-weight:700}.can .d .cai{color:#ff7b7b}.can .d .sobe{color:#7dbbff}
+.vd{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--linha)}
+.vd img{width:44px;height:58px;object-fit:cover;border-radius:7px;background:#000}.vd b{font-size:.9rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.vd small,.com small,.nota{color:var(--suave);font-size:.79rem}
+.com{padding:8px 0;border-top:1px solid var(--linha);font-size:.9rem;overflow-wrap:anywhere}.com i{font-style:normal;font-size:.72rem;font-weight:800;background:var(--amarelo);color:#111;border-radius:6px;padding:1px 6px;margin-left:6px}
+.lig{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.lig button,.ent button{min-height:42px;padding:0 15px;border-radius:12px;background:var(--card2);font-size:.88rem;font-weight:700}
+.lig .falta,.ent button{background:var(--laranja);color:#17110a}
+summary{cursor:pointer;font-weight:700;font-size:.92rem;min-height:28px}
+.ent{display:flex;gap:8px;margin-top:8px}.ent input{flex:1;min-width:0;min-height:42px;border-radius:12px;border:1px solid var(--linha);background:var(--bg);color:var(--txt);padding:0 12px;font:inherit}
+#msg{color:var(--suave);font-size:.86rem}#msg:not(:empty){margin-bottom:8px}
 </style>
 </head>
-<body><div class="wrap">
-<a href="/">← Voltar ao app</a>
-<h1>Análise dos canais</h1><div class="sub" id="periodo">Métricas dos seus canais, sem abrir o YouTube Studio.</div>
-<div class="row"><input type="password" id="senha" placeholder="Senha do painel" autocomplete="current-password"/><button id="ok">Carregar</button></div>
-<div class="row" id="dias"><button data-d="7">7 dias</button><button data-d="28" class="on">28 dias</button><button data-d="90">90 dias</button></div>
-<div id="msg" class="muted"></div><div id="comp"></div><div id="lista"></div>
-<div class="card"><h2>Conectar canais</h2><div class="muted" style="margin-bottom:8px">Toque no canal e entre com o e-mail dele.</div>
-<div class="row" id="barra">
-<button data-c="vcd" onclick="conectar('vcd')">Leonida Daily</button><button data-c="nv" onclick="conectar('nv')">Nunca Visto</button><button data-c="ms" onclick="conectar('ms')">Análise Shinobi</button><button data-c="vf" onclick="conectar('vf')">Veil Frequency</button><button data-c="pc" onclick="conectar('pc')">Poder em Crise</button></div></div>
+<body><div class="w">
+<div class="topo"><h1>Análise</h1><div class="per" id="per" role="group" aria-label="Período"><button data-d="7">7 dias</button><button data-d="28" class="on">28 dias</button><button data-d="90">90 dias</button></div></div>
+<form class="bl" id="login" hidden><h2>Senha do painel</h2><div class="ent"><input type="password" id="senha" aria-label="Senha do painel" autocomplete="current-password"><button>Entrar</button></div></form>
+<div class="fil" id="fil"></div>
+<div id="msg" role="status"></div>
+<div id="tela"></div>
+<details class="bl" id="con"><summary>Contas do Google</summary><div class="lig" id="lig"></div></details>
 </div>
+<script src="/canais-ui.js?v=4"></script>
 <script>
-const $=(i)=>document.getElementById(i);let dias=28;const fmt=(n)=>n==null?'—':Number(n).toLocaleString('pt-BR');
-try{$('senha').value=localStorage.getItem('vcd_painel_senha')||''}catch{}
-const esc=(t)=>String(t??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const $=(i)=>document.getElementById(i),CH='vcd_painel_senha',NOMES={vcd:'Leonida Daily',nv:'Nunca Visto',ms:'Análise Shinobi',vf:'Veil Frequency',pc:'Poder em Crise'};
+let dias=28,quem='todos',met='views',D=null,pedido=0;
+const ler=(k)=>{try{return localStorage.getItem(k)||''}catch{return''}},gravar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const esc=(t)=>String(t??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fmt=(n)=>n==null?'—':Number(n).toLocaleString('pt-BR'),curto=(n)=>Math.abs(n)<10000?fmt(n):Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(n);
 const dm=(d)=>d.slice(8,10)+'/'+d.slice(5,7);
-// compara a 2ª metade do período com a 1ª
-function tend(serie,k){const v=serie.map(s=>s[k]||0),m=Math.floor(v.length/2);if(m<3)return null;const md=(a)=>a.reduce((x,y)=>x+y,0)/a.length;const a=md(v.slice(0,m)),b=md(v.slice(-m));return a>0?Math.round((b/a-1)*100):null}
-function selo(t){return t==null?'<small class="est">pouco dado</small>':t<=-5?`<small class="cai">▼ caiu ${-t}%</small>`:t>=5?`<small class="sobe">▲ subiu ${t}%</small>`:'<small class="est">estável</small>'}
-function grafico(serie,k,cor,nome,tipo,suf=''){if(!serie.length)return'';const W=600,H=190,B=26,T=12,L=58,v=serie.map(s=>s[k]||0),mx=Math.max(...v,1),n=v.length,t=tend(serie,k),cai=t!=null&&t<=-5,m=n-Math.floor(n/2);
-const c=(i)=>cai&&i>=m?'var(--verm)':cor,X=(i)=>L+(i+.5)*(W-L)/n,Y=(y)=>H-B-(Math.max(y,0)/mx)*(H-B-T);
-const dica=(i)=>`<title>${dm(serie[i].dia)}: ${fmt(Math.round(v[i]*10)/10)}${suf}</title>`;let g='';
-for(const f of [0,.5,1])g+=`<line x1="${L}" x2="${W}" y1="${Y(mx*f)}" y2="${Y(mx*f)}" stroke="#30343b"/><text x="${L-8}" y="${Y(mx*f)+6}" fill="#a4a9b2" font-size="18" text-anchor="end">${mx<4&&f===.5?'':Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(Math.round(mx*f))}</text>`;
-if(tipo==='linha'){for(let i=1;i<n;i++)g+=`<line x1="${X(i-1)}" y1="${Y(v[i-1])}" x2="${X(i)}" y2="${Y(v[i])}" stroke="${c(i)}" stroke-width="4" stroke-linecap="round"/>`;g+=v.map((y,i)=>`<circle cx="${X(i)}" cy="${Y(y)}" r="${n>40?3:5}" fill="${c(i)}">${dica(i)}</circle>`).join('')}
-else{const w=Math.max((W-L)/n-3,2);g+=v.map((y,i)=>`<rect x="${X(i)-w/2}" y="${Y(y)}" width="${w}" height="${H-B-Y(y)}" rx="${Math.min(4,w/2)}" fill="${c(i)}">${dica(i)}</rect>`).join('')}
-g+=`<text x="${L}" y="${H-4}" fill="#a4a9b2" font-size="18">${dm(serie[0].dia)}</text><text x="${W}" y="${H-4}" fill="#a4a9b2" font-size="18" text-anchor="end">${dm(serie[n-1].dia)}</text>`;
-return `<div class="gt"><span>${nome}</span>${selo(t)}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${nome}">${g}</svg>`}
-function compara(ok){const mx=Math.max(...ok.map(c=>c.totais.views||0),1);return ok.slice().sort((a,b)=>(b.totais.views||0)-(a.totais.views||0)).map(c=>{const t=tend(c.serie,'views'),cai=t!=null&&t<=-5;return `<div class="gt"><span>${c.nome}</span><span>${fmt(c.totais.views)} ${selo(t)}</span></div><div style="height:14px;border-radius:7px;background:#2a2d33"><div style="height:14px;border-radius:7px;width:${Math.max((c.totais.views||0)/mx*100,1)}%;background:${cai?'var(--verm)':'var(--laranja)'}"></div></div>`}).join('')}
-async function marca(){try{const j=await(await fetch('/api/google?status=1')).json();document.querySelectorAll('#barra button').forEach(b=>{if(j.conectados[b.dataset.c]){b.classList.add('lig');b.textContent='✓ '+b.textContent.replace('✓ ','')}})}catch{}}
-marca();
-async function conectar(canal){const senha=$('senha').value;const r=await fetch('/api/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha,canal})});const j=await r.json();if(j.url)location.href=j.url;else $('msg').textContent=j.erro||'Erro';}
-window.conectar=conectar;
-async function carrega(){const senha=$('senha').value;try{localStorage.setItem('vcd_painel_senha',senha)}catch{}
-$('msg').textContent='Carregando…';
-try{const r=await fetch('/api/google?acao=metricas&dias='+dias+'&senha='+encodeURIComponent(senha));const j=await r.json();
-if(!r.ok){$('msg').textContent=j.erro||'Erro';return}
-$('msg').textContent='';$('periodo').textContent=`De ${j.periodo.ini} a ${j.periodo.fim}`;
-const ok=j.canais.filter(c=>c.ok);
-$('comp').innerHTML=ok.length?`<div class="card"><h2>Comparação de views</h2>${compara(ok)}<div class="rol" style="margin-top:14px"><table><tr><th>Canal</th><th>Views</th><th>Horas</th><th>Retenção</th><th>+Inscritos</th></tr>${ok.map(c=>`<tr><td>${c.nome}</td><td>${fmt(c.totais.views)}</td><td>${fmt(c.totais.horas)}</td><td>${c.totais.ret==null?'—':c.totais.ret+'%'}</td><td>${fmt(c.totais.subs)}</td></tr>`).join('')}</table></div></div>`:'';
-$('lista').innerHTML=j.canais.map(c=>{if(!c.ok)return `<div class="card"><h2>${c.nome}</h2><div class="muted">${c.erro==='não conectado'?'Ainda não conectado.':'Erro: '+c.erro}</div><p style="margin-top:8px"><button class="on" onclick="conectar('${c.id}')">Conectar Google</button></p></div>`;
-return `<div class="card"><h2>${c.nome} <small class="muted">· ${fmt(c.inscritos)} inscritos</small></h2>
-<div class="kpis"><div class="kpi"><b>${fmt(c.totais.views)}</b><span>views</span></div><div class="kpi"><b>${fmt(c.totais.horas)}h</b><span>assistido</span></div><div class="kpi"><b>${c.totais.ret==null?'—':c.totais.ret+'%'}</b><span>retenção</span></div><div class="kpi"><b>${c.totais.subs>0?"+":""}${fmt(c.totais.subs)}</b><span>inscritos</span></div></div>
-${grafico(c.serie,'views','var(--laranja)','Views por dia','barra')}${grafico(c.serie,'ret','var(--azul)','Retenção por dia','linha','%')}${grafico(c.serie,'subs','var(--amarelo)','Inscritos novos por dia','barra')}
-<h2 style="margin-top:10px">O que melhorar</h2>${(c.dicas||[]).map(d=>`<div class="dica">${d}</div>`).join('')}
-${c.top.length?`<h2 style="margin-top:10px">Melhores vídeos</h2>${c.top.map(t=>`<div class="com"><a href="https://youtu.be/${t.id}" target="_blank">${esc(t.titulo)}</a><br><small>${fmt(t.views)} views · retenção ${t.ret}%</small></div>`).join('')}`:''}
-<h2 style="margin-top:10px">Comentários</h2>${c.comentarios.length?c.comentarios.map(m=>`<div class="com">${m.pergunta?'<span class="perg">? </span>':''}<b>${esc(m.autor)}</b>: ${esc(m.texto)}<br><small>${new Date(m.quando).toLocaleString('pt-BR')}</small></div>`).join(''):'<div class="muted">Sem comentários novos.</div>'}</div>`}).join('')
-}catch(e){$('msg').textContent='Erro ao mostrar: '+e.message}}
-$('ok').onclick=carrega;document.querySelectorAll('#dias button').forEach(b=>b.onclick=()=>{dias=+b.dataset.d;document.querySelectorAll('#dias button').forEach(x=>x.classList.toggle('on',x===b));carrega()});
-if($('senha').value)carrega();
-</script><script>
-/* arrastar a tela para o lado troca entre o app e a Análise */
-(function(){let x=0,y=0,t=0,ok=false;
-const rola=(e)=>{for(;e&&e!==document.body;e=e.parentElement){if(/^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO)$/.test(e.tagName))return true;if(e.scrollWidth>e.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(e).overflowX))return true}return false};
-addEventListener('touchstart',e=>{ok=e.touches.length===1&&!rola(e.target);x=e.touches[0].clientX;y=e.touches[0].clientY;t=Date.now()},{passive:true});
-addEventListener('touchend',e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
-if(Math.abs(dx)>90&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-t<700&&dx>0)location.href='/'},{passive:true})})();
+const ico=(id)=>{const c=CANAIS_LISTA.find(x=>x.id===id);return c?`<img class="ico" src="${c.icone}" alt="">`:`<span class="ico">${esc((NOMES[id]||'?').split(' ').map(x=>x[0]).filter(x=>/[A-Z]/.test(x)).join(''))}</span>`};
+const M={views:{n:'Views',c:'var(--laranja)'},subs:{n:'Inscritos',c:'var(--amarelo)'},ret:{n:'Retenção',c:'var(--azul)',s:'%'}};
+
+// série de um canal; ou a soma de todos (retenção = média pesada pelas views)
+function junta(cs){const m={};cs.forEach(c=>c.serie.forEach(s=>{const o=m[s.dia]||(m[s.dia]={dia:s.dia,views:0,subs:0,r:0});o.views+=s.views||0;o.subs+=s.subs||0;o.r+=(s.ret||0)*(s.views||0)}));
+return Object.values(m).sort((a,b)=>a.dia<b.dia?-1:1).map(o=>({...o,ret:o.views?o.r/o.views:0}))}
+const total=(cs)=>{const v=cs.reduce((a,c)=>a+(c.totais.views||0),0);return{views:v,subs:cs.reduce((a,c)=>a+(c.totais.subs||0),0),insc:cs.reduce((a,c)=>a+(c.inscritos||0),0),ret:v?Math.round(cs.reduce((a,c)=>a+(c.totais.ret||0)*(c.totais.views||0),0)/v):null}};
+// compara a metade mais nova do período com a mais antiga
+function tend(s,k){const m=Math.floor(s.length/2);if(m<3)return null;const md=(a)=>{if(k!=='ret')return a.reduce((x,y)=>x+(y[k]||0),0);const v=a.reduce((x,y)=>x+(y.views||0),0);return v?a.reduce((x,y)=>x+(y.ret||0)*(y.views||0),0)/v:0};
+const a=md(s.slice(0,m)),b=md(s.slice(-m));return a>0?Math.round((b/a-1)*100):null}
+const selo=(t)=>t==null?'<small class="est">pouco dado</small>':t<=-5?`<small class="cai">▼ ${-t}%</small>`:t>=5?`<small class="sobe">▲ ${t}%</small>`:'<small class="est">estável</small>';
+
+function grafico(s,k){if(!s.length)return'<p class="nota">Ainda sem dados neste período.</p>';
+const W=360,H=150,B=20,T=14,n=s.length,v=s.map(x=>Math.max(x[k]||0,0)),mx=Math.max(...v,1),t=tend(s,k),cai=t!=null&&t<=-5,m=n-Math.floor(n/2),X=(i)=>n<2?W/2:4+i*(W-8)/(n-1),Y=(y)=>H-B-y/mx*(H-B-T);
+const linha=(a,b)=>v.slice(a,b).map((y,i)=>`${i?'L':'M'}${X(a+i).toFixed(1)} ${Y(y).toFixed(1)}`).join('');
+const area=(a,b,c)=>b-a>1?`<path d="${linha(a,b)}L${X(b-1)} ${H-B}L${X(a)} ${H-B}Z" fill="${c}" opacity=".16"/><path d="${linha(a,b)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`:'';
+const c=M[k].c,corpo=cai?area(0,m,c)+area(m-1,n,'var(--verm)'):area(0,n,c);
+return `<svg id="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="${M[k].n} por dia"><line x1="0" x2="${W}" y1="${T}" y2="${T}" stroke="#2b2e35"/><line x1="0" x2="${W}" y1="${H-B}" y2="${H-B}" stroke="#2b2e35"/>${corpo}${n<2?`<circle cx="${X(0)}" cy="${Y(v[0])}" r="4" fill="${c}"/>`:''}<g id="cur"></g><text x="0" y="10" fill="#a4a9b2" font-size="11">${curto(Math.round(mx))}${M[k].s||''}</text><text x="0" y="${H-5}" fill="#a4a9b2" font-size="11">${dm(s[0].dia)}</text><text x="${W}" y="${H-5}" fill="#a4a9b2" font-size="11" text-anchor="end">${dm(s[n-1].dia)}</text></svg>`}
+function mini(s){const v=s.map(x=>x.views||0),n=v.length;if(n<2)return'<span></span>';const mx=Math.max(...v,1),t=tend(s,'views');return `<svg viewBox="0 0 76 28" aria-hidden="true"><polyline fill="none" stroke="${t!=null&&t<=-5?'var(--verm)':'var(--laranja)'}" stroke-width="2" stroke-linejoin="round" points="${v.map((y,i)=>`${(2+i*72/(n-1)).toFixed(1)},${(26-y/mx*24).toFixed(1)}`).join(' ')}"/></svg>`}
+
+// o que melhorar: [gravidade, cor, sinal, título, o que fazer]
+function melhorar(c){const o=[],tv=tend(c.serie,'views'),tr=tend(c.serie,'ret'),r=c.totais.ret;
+if(c.serie.length<7||!c.totais.views)return[[0,'#a4a9b2','…','Ainda tem pouco dado','Volte em alguns dias.']];
+if(tv!=null&&tv<=-5)o.push([100-tv,'var(--verm)','▼',`Views caíram ${-tv}%`,c.top[0]?`Volte ao tema que mais rendeu: “${esc(c.top[0].titulo)}”.`:'Compare os últimos vídeos com os de antes.']);
+if(r!=null&&r<60)o.push([90-r,'var(--azul)','%',`Retenção baixa: ${r}%`,'Comece o vídeo já no assunto e corte o que enrola.']);
+if(tr!=null&&tr<=-5&&!(r<60))o.push([60-tr,'var(--verm)','▼',`Retenção caiu ${-tr}%`,'O público está saindo mais cedo que antes. Reveja o começo dos últimos vídeos.']);
+const q=c.comentarios.filter(m=>m.pergunta).length;if(q)o.push([30,'var(--amarelo)','?',q>1?`${q} comentários com pergunta`:'1 comentário com pergunta','Responda: pode virar tema de vídeo.']);
+if(!o.length||(tv!=null&&tv>=5))o.push([5,'var(--laranja)','★',tv!=null&&tv>=5?`Views subiram ${tv}%`:'Canal estável',c.top[0]?`Faça outro no estilo de “${esc(c.top[0].titulo)}”.`:'Continue no mesmo formato.']);
+return o.sort((a,b)=>b[0]-a[0])}
+const itemM=(x,id)=>{const m=`<span class="sin" style="--c:${x[1]}">${x[2]}</span><span><b>${id?esc(NOMES[id])+': ':''}${id?x[3][0].toLowerCase()+x[3].slice(1):x[3]}</b><p>${x[4]}</p></span>`;return id?`<button class="mel" data-q="${id}">${m}</button>`:`<div class="mel">${m}</div>`};
+
+function desenhar(){if(!D)return;const ok=D.canais.filter(c=>c.ok);if(quem!=='todos'&&!D.canais.some(c=>c.id===quem))quem='todos';
+$('fil').innerHTML=`<button class="t ${quem==='todos'?'on':''}" data-q="todos">Todos</button>`+D.canais.map(c=>`<button class="${quem===c.id?'on':''}" data-q="${c.id}">${ico(c.id)}${esc(c.nome)}</button>`).join('');
+const um=D.canais.find(c=>c.id===quem);
+if(um&&!um.ok){$('tela').innerHTML=`<div class="bl"><h2>${esc(um.nome)}</h2><p class="nota">${um.erro==='não conectado'?'Este canal ainda não está ligado ao Google.':'Não consegui ler este canal: '+esc(um.erro)}</p><div class="lig"><button class="falta" data-con="${um.id}">Conectar ao Google</button></div></div>`;return}
+const cs=um?[um]:ok;if(!cs.length){$('tela').innerHTML='<div class="bl"><p class="nota">Nenhum canal com dados ainda. Abra “Contas do Google” para ligar.</p></div>';return}
+const s=junta(cs),t=total(cs);
+const card=(k,v,x)=>`<button class="num ${met===k?'on':''}" data-m="${k}" style="--c:${M[k].c}" aria-pressed="${met===k}"><span>${M[k].n}</span><b>${v}</b>${x}</button>`;
+let h=`<div class="nums">${card('views',curto(t.views),selo(tend(s,'views')))}${card('subs',curto(t.insc),`<small class="${t.subs>0?'sobe':'est'}">${t.subs>0?'+':''}${fmt(t.subs)} novos</small>`)}${card('ret',t.ret==null?'—':t.ret+'%',selo(tend(s,'ret')))}</div>
+<div class="bl"><div class="leit" id="leit"></div>${grafico(s,met)}</div>`;
+if(um){h+=`<div class="bl"><h2>O que melhorar</h2>${melhorar(um).map(x=>itemM(x)).join('')}</div>`;
+if(um.top.length)h+=`<div class="bl"><h2>Vídeos que mais renderam</h2>${um.top.map(v=>`<a class="vd" href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><b>${esc(v.titulo)}</b><small>${fmt(v.views)} views · retenção ${v.ret}%</small></span></a>`).join('')}</div>`;
+h+=`<div class="bl"><h2>Comentários</h2>${um.comentarios.length?um.comentarios.map(m=>`<div class="com"><small>${esc(m.autor)} · ${new Date(m.quando).toLocaleDateString('pt-BR')}</small>${m.pergunta?'<i>pergunta</i>':''}<br>${esc(m.texto)}</div>`).join(''):'<p class="nota">Nenhum comentário ainda.</p>'}</div>`}
+else{h+=`<div class="bl"><h2>O que melhorar</h2>${ok.map(c=>[melhorar(c)[0],c.id]).sort((a,b)=>b[0][0]-a[0][0]).slice(0,3).map(x=>itemM(...x)).join('')}</div>
+<div class="bl"><h2>Seus canais</h2>${ok.slice().sort((a,b)=>(b.totais.views||0)-(a.totais.views||0)).map(c=>`<button class="can" data-q="${c.id}">${ico(c.id)}<span><b>${esc(c.nome)}</b><small>${fmt(c.inscritos)} inscritos</small></span>${mini(c.serie)}<span class="d"><b>${curto(c.totais.views||0)}</b>${selo(tend(c.serie,'views'))}</span></button>`).join('')}</div>`}
+h+=`<p class="nota" style="margin:0 2px 8px">▲ ▼ comparam a metade mais nova do período com a mais antiga. Dados de ${dm(D.periodo.ini)} a ${dm(D.periodo.fim)}.</p>`;
+$('tela').innerHTML=h;leitura(s)}
+function leitura(s){const L=$('leit'),g=$('g');if(!s.length)return;const k=met,m=M[k];const base=()=>{L.innerHTML=`<b>${k==='subs'?'Inscritos novos':m.n} por dia</b><span>toque no gráfico</span>`};base();
+if(g)g.onclick=(e)=>{const r=g.getBoundingClientRect(),n=s.length,i=Math.min(n-1,Math.max(0,Math.round((e.clientX-r.left)/r.width*(n-1)))),v=s[i][k]||0,mx=Math.max(...s.map(x=>x[k]||0),1),x=n<2?180:4+i*352/(n-1),y=130-Math.max(v,0)/mx*116;
+L.innerHTML=`<b>${fmt(Math.round(v))}${m.s||''} ${k==='subs'?'novos':k==='views'?'views':'de retenção'}</b><span>dia ${dm(s[i].dia)}</span>`;$('cur').innerHTML=`<line x1="${x}" x2="${x}" y1="14" y2="130" stroke="#6b717c"/><circle cx="${x}" cy="${y}" r="5" fill="#fff"/>`}}
+
+async function conectar(canal){try{const r=await fetch('/api/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha:ler(CH),canal})});const j=await r.json();if(j.url)window.top.location.href=j.url;else{$('msg').textContent=j.erro||'Não consegui abrir o Google.';if(r.status===401)$('login').hidden=false}}catch{$('msg').textContent='Sem conexão. Tente de novo.'}}
+async function contas(){let l={};try{l=(await(await fetch('/api/google?status=1')).json()).conectados||{}}catch{}
+$('lig').innerHTML=Object.keys(NOMES).sort((a,b)=>!!l[a]-!!l[b]).map(k=>`<button class="${l[k]?'':'falta'}" data-con="${k}">${l[k]?'✓ '+NOMES[k]:'Ligar '+NOMES[k]}</button>`).join('')}
+async function carrega(){const senha=ler(CH),n=++pedido,chave='analise_'+dias;
+if(!senha){$('login').hidden=false;return}
+let velho=false;try{const g=JSON.parse(ler(chave));if(g&&g.canais){D=g;velho=true;desenhar()}}catch{}
+if(!velho){D=null;$('tela').innerHTML=''}
+$('msg').textContent=velho?'Atualizando…':'Carregando os números…';
+try{const r=await fetch('/api/google?acao=metricas&dias='+dias+'&senha='+encodeURIComponent(senha));const j=await r.json();if(n!==pedido)return;
+if(!r.ok){$('msg').textContent=j.erro||'Não consegui carregar.';if(r.status===401){D=null;$('tela').innerHTML='';$('login').hidden=false}return}
+$('login').hidden=true;$('msg').textContent='';D=j;gravar(chave,JSON.stringify(j));desenhar()}
+catch(e){if(n===pedido)$('msg').textContent=velho?'Sem conexão: mostrando os últimos números salvos.':'Não consegui carregar. Confira a internet e abra de novo.'}}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.q){quem=b.dataset.q;desenhar();scrollTo(0,0);const a=document.querySelector('#fil .on');if(a)a.scrollIntoView({inline:'center',block:'nearest'})}
+else if(b.dataset.m){met=b.dataset.m;desenhar()}
+else if(b.dataset.con)conectar(b.dataset.con)
+else if(b.dataset.d){dias=+b.dataset.d;document.querySelectorAll('#per button').forEach(x=>x.classList.toggle('on',x===b));carrega()}});
+$('login').onsubmit=(e)=>{e.preventDefault();gravar(CH,$('senha').value);carrega()};
+contas();carrega();
 </script>
+<script src="/nav.js?v=1"></script>
 </body></html>

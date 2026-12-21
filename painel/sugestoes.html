@@ -507,6 +507,7 @@
     .tema-acoes { display: flex; gap: 8px; }
     .tema-acoes .btn { flex: 1; width: auto; }
   </style>
+<link rel="stylesheet" href="/app.css?v=1">
 </head>
 <body>
   <div class="wrap">
@@ -521,7 +522,7 @@
       </div>
     </header>
 
-    <nav class="atalhos" aria-label="Navegação do painel">
+    <nav class="atalhos nav-escondido" aria-label="Navegação do painel">
       <a href="/" id="link-painel">← Painel</a>
       <a href="/sugestoes.html" class="ativo">Sugestões</a>
     </nav>
@@ -988,5 +989,6 @@
     esconderTema();
     carregar();
   </script>
+<script src="/nav.js?v=1"></script>
 </body>
 </html>
