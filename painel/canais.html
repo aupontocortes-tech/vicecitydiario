@@ -33,6 +33,9 @@ svg{width:100%;height:auto;display:block}.muted{color:var(--suave);font-size:.9r
 <h1>Canais</h1><div class="sub" id="periodo">Métricas dos seus canais, sem abrir o YouTube Studio.</div>
 <div class="row"><input type="password" id="senha" placeholder="Senha do painel" autocomplete="current-password"/><button id="ok">Carregar</button></div>
 <div class="row" id="dias"><button data-d="7">7 dias</button><button data-d="28" class="on">28 dias</button><button data-d="90">90 dias</button></div>
+<div class="card"><h2>Conectar canais</h2><div class="muted" style="margin-bottom:8px">Toque no canal e entre com o e-mail dele.</div>
+<div class="row" id="barra">
+<button onclick="conectar('vcd')">Leonida Daily</button><button onclick="conectar('nv')">Nunca Visto</button><button onclick="conectar('ms')">Análise Shinobi</button><button onclick="conectar('vf')">Veil Frequency</button><button onclick="conectar('pc')">Poder em Crise</button></div></div>
 <div id="msg" class="muted"></div><div id="comp"></div><div id="lista"></div>
 </div>
 <script>
@@ -45,7 +48,7 @@ async function conectar(canal){const senha=$('senha').value;const r=await fetch(
 window.conectar=conectar;
 async function carrega(){const senha=$('senha').value;try{localStorage.setItem('vcd_painel_senha',senha)}catch{}
 $('msg').textContent='Carregando…';
-const r=await fetch('/api/google?acao=metricas&dias='+dias+'&senha='+encodeURIComponent(senha));const j=await r.json();
+try{const r=await fetch('/api/google?acao=metricas&dias='+dias+'&senha='+encodeURIComponent(senha));const j=await r.json();
 if(!r.ok){$('msg').textContent=j.erro||'Erro';return}
 $('msg').textContent='';$('periodo').textContent=`De ${j.periodo.ini} a ${j.periodo.fim}`;
 const ok=j.canais.filter(c=>c.ok);
@@ -56,7 +59,8 @@ return `<div class="card"><h2>${c.nome} <small class="muted">· ${fmt(c.inscrito
 <div class="muted">Views por dia</div>${grafico(c.serie,'views','#ff3c96')}<div class="muted">Retenção por dia (%)</div>${grafico(c.serie,'ret','#28e6dc')}
 <h2 style="margin-top:10px">O que melhorar</h2>${(c.dicas||[]).map(d=>`<div class="dica">${d}</div>`).join('')}
 ${c.top.length?`<h2 style="margin-top:10px">Melhores vídeos</h2>${c.top.map(t=>`<div class="com"><a href="https://youtu.be/${t.id}" target="_blank">${t.titulo}</a><br><small>${fmt(t.views)} views · retenção ${t.ret}%</small></div>`).join('')}`:''}
-<h2 style="margin-top:10px">Comentários</h2>${c.comentarios.length?c.comentarios.map(m=>`<div class="com">${m.pergunta?'<span class="perg">? </span>':''}<b>${m.autor}</b>: ${m.texto.replace(/</g,'&lt;')}<br><small>${new Date(m.quando).toLocaleString('pt-BR')}</small></div>`).join(''):'<div class="muted">Sem comentários novos.</div>'}</div>`}).join('')}
+<h2 style="margin-top:10px">Comentários</h2>${c.comentarios.length?c.comentarios.map(m=>`<div class="com">${m.pergunta?'<span class="perg">? </span>':''}<b>${m.autor}</b>: ${m.texto.replace(/</g,'&lt;')}<br><small>${new Date(m.quando).toLocaleString('pt-BR')}</small></div>`).join(''):'<div class="muted">Sem comentários novos.</div>'}</div>`}).join('')
+}catch(e){$('msg').textContent='Erro ao mostrar: '+e.message}}
 $('ok').onclick=carrega;document.querySelectorAll('#dias button').forEach(b=>b.onclick=()=>{dias=+b.dataset.d;document.querySelectorAll('#dias button').forEach(x=>x.classList.toggle('on',x===b));carrega()});
 if($('senha').value)carrega();
 </script></body></html>
