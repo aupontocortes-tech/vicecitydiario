@@ -52,6 +52,12 @@ svg{display:block;width:100%;height:auto;touch-action:pan-y}
 .lig .falta,.ent button{background:var(--laranja);color:#17110a}
 summary{cursor:pointer;font-weight:700;font-size:.92rem;min-height:28px}
 .ent{display:flex;gap:8px;margin-top:8px}.ent input{flex:1;min-width:0;min-height:42px;border-radius:12px;border:1px solid var(--linha);background:var(--bg);color:var(--txt);padding:0 12px;font:inherit}
+.pri{border-left:5px solid var(--ec);padding-left:12px}.pri h3{font-size:1.2rem;line-height:1.25;font-weight:800;margin:6px 0 4px}.pri p,.dg p{font-size:.92rem;line-height:1.45}.pri .pv,.dg .pv{color:var(--suave);font-size:.86rem;margin-top:6px;overflow-wrap:anywhere}
+.chip{display:inline-block;font-size:.74rem;font-weight:800;border-radius:6px;padding:2px 8px;background:var(--ec);color:#111;white-space:nowrap}
+.fz{margin:10px 0 0;padding:0 0 0 20px;font-size:.92rem;line-height:1.45}.fz li{margin-bottom:5px}.fzt{font-weight:800;font-size:.86rem;margin-top:10px}
+.dg{border-top:1px solid var(--linha)}.dg:first-of-type{border-top:0}.dg summary{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;min-height:52px;padding:8px 0;list-style:none}.dg summary::-webkit-details-marker{display:none}
+.dg summary small{display:block;color:var(--suave);font-weight:600;font-size:.79rem}.dg summary>b{font-size:1.05rem;font-weight:800;white-space:nowrap}.dg>div{padding:0 0 12px}
+.ctr{margin-top:10px}.ctr label{font-size:.86rem;font-weight:700}.ctr a{color:#7dbbff;font-size:.86rem;font-weight:700;display:inline-block;padding:8px 0}
 #msg{color:var(--suave);font-size:.86rem}#msg:not(:empty){margin-bottom:8px}
 </style>
 </head>
@@ -64,6 +70,7 @@ summary{cursor:pointer;font-weight:700;font-size:.92rem;min-height:28px}
 <details class="bl" id="con"><summary>Contas do Google</summary><div class="lig" id="lig"></div></details>
 </div>
 <script src="/canais-ui.js?v=4"></script>
+<script src="/diagnostico.js?v=1"></script>
 <script>
 const $=(i)=>document.getElementById(i),CH='vcd_painel_senha',NOMES={vcd:'Leonida Daily',nv:'Nunca Visto',ms:'Análise Shinobi',vf:'Veil Frequency',pc:'Poder em Crise'};
 let dias=28,quem='todos',met='views',D=null,pedido=0;
@@ -102,6 +109,23 @@ if(!o.length||(tv!=null&&tv>=5))o.push([5,'var(--laranja)','★',tv!=null&&tv>=5
 return o.sort((a,b)=>b[0]-a[0])}
 const itemM=(x,id)=>{const m=`<span class="sin" style="--c:${x[1]}">${x[2]}</span><span><b>${id?esc(NOMES[id])+': ':''}${id?x[3][0].toLowerCase()+x[3].slice(1):x[3]}</b><p>${x[4]}</p></span>`;return id?`<button class="mel" data-q="${id}">${m}</button>`:`<div class="mel">${m}</div>`};
 
+// diagnóstico profundo (diagnostico.js). A taxa de cliques vem do Studio: a API não entrega.
+const CTR_LIDO={ms:{v:1.7,dia:'20/12'}},EST={ruim:['Arrumar','var(--verm)'],medio:['Quase lá','var(--amarelo)'],bom:['Bom','#7dbbff'],sem:['Falta o número','#a4a9b2'],dica:['Dica','var(--laranja)']};
+const ctrDe=(id)=>{try{return JSON.parse(ler('ctr_'+id))||CTR_LIDO[id]}catch{return CTR_LIDO[id]}};
+const diag=(c)=>{try{return diagnosticar(c,{ctr:ctrDe(c.id)})}catch(e){console.error(e);return null}};
+const passos=(i)=>`<p class="fzt">Faça assim:</p><ol class="fz">${i.faca.map(f=>`<li>${esc(f)}</li>`).join('')}</ol>`;
+const campoCtr=(i,id)=>i.pedeCtr?`<form class="ctr" data-ctr="${id}"><label for="ctr">Taxa de cliques da miniatura, em %</label><div class="ent"><input id="ctr" inputmode="decimal" placeholder="Ex.: 1,7"><button>Salvar</button></div><a href="https://studio.youtube.com/" target="_blank" rel="noopener">Abrir o Studio: Insights › Conteúdo › Vídeos</a></form>`:'';
+function telaDiag(c,d){const p=d.principal,cor=(i)=>`--ec:${EST[i.estado][1]}`,chip=(i)=>`<span class="chip" style="${cor(i)}">${EST[i.estado][0]}</span>`;
+let h=d.pouco?`<div class="bl"><div class="pri" style="--ec:var(--amarelo)"><h3>Pouca gente viu este canal ainda</h3><p>Foram ${fmt(c.totais.views)} views no período. Com tão pouco, os números abaixo mudam à toa. Poste mais antes de tirar conclusão.</p></div></div>`
+:p?`<div class="bl"><h2>Arrume isto primeiro</h2><div class="pri" style="${cor(p)}">${chip(p)}<h3>${esc(p.frase)}</h3><p>${esc(p.explica)}${p.meta?` A meta é ${esc(p.meta)}.`:''}</p>${p.prova?`<p class="pv">${esc(p.prova)}</p>`:''}${passos(p)}${campoCtr(p,c.id)}</div></div>`
+:`<div class="bl"><div class="pri" style="--ec:#7dbbff"><h3>Nada urgente para arrumar</h3><p>Continue no formato dos vídeos que mais renderam.</p></div></div>`;
+const resto=d.itens.filter(i=>i!==p||d.pouco);
+if(resto.length)h+=`<div class="bl"><h2>${p&&!d.pouco?'O resto do canal':'Ponto por ponto'}</h2>${resto.map(i=>`<details class="dg"><summary><span>${esc(i.nome)}<small>${esc(i.frase)}</small></span><b>${esc(i.numero)}</b>${chip(i)}</summary><div><p>${esc(i.explica)}${i.meta?` A meta é ${esc(i.meta)}.`:''}</p>${i.prova?`<p class="pv">${esc(i.prova)}</p>`:''}${passos(i)}${campoCtr(i,c.id)}</div></details>`).join('')}</div>`;
+if(d.origem||d.visto)h+=`<div class="bl"><h2>Bom saber</h2>${d.origem?`<p class="nota">${esc(d.origem)}</p>`:''}${d.visto?`<p class="nota" style="margin-top:6px">${esc(d.visto)}</p>`:''}</div>`;
+return h}
+// linha do canal na aba Todos: usa o diagnóstico; sem ele, o resumo simples
+function resumo(c){const d=diag(c);if(!d||d.pouco||!d.principal)return melhorar(c)[0];const p=d.principal;return[(p.estado==='ruim'?200:100)+p.peso,EST[p.estado][1],p.estado==='ruim'?'!':'~',esc(p.frase),esc(p.explica)]}
+
 function desenhar(){if(!D)return;const ok=D.canais.filter(c=>c.ok);if(quem!=='todos'&&!D.canais.some(c=>c.id===quem))quem='todos';
 $('fil').innerHTML=`<button class="t ${quem==='todos'?'on':''}" data-q="todos">Todos</button>`+D.canais.map(c=>`<button class="${quem===c.id?'on':''}" data-q="${c.id}">${ico(c.id)}${esc(c.nome)}</button>`).join('');
 const um=D.canais.find(c=>c.id===quem);
@@ -111,10 +135,10 @@ const s=junta(cs),t=total(cs);
 const card=(k,v,x)=>`<button class="num ${met===k?'on':''}" data-m="${k}" style="--c:${M[k].c}" aria-pressed="${met===k}"><span>${M[k].n}</span><b>${v}</b>${x}</button>`;
 let h=`<div class="nums">${card('views',curto(t.views),selo(tend(s,'views')))}${card('subs',curto(t.insc),`<small class="${t.subs>0?'sobe':'est'}">${t.subs>0?'+':''}${fmt(t.subs)} novos</small>`)}${card('ret',t.ret==null?'—':t.ret+'%',selo(tend(s,'ret')))}</div>
 <div class="bl"><div class="leit" id="leit"></div>${grafico(s,met)}</div>`;
-if(um){h+=`<div class="bl"><h2>O que melhorar</h2>${melhorar(um).map(x=>itemM(x)).join('')}</div>`;
+if(um){const d=diag(um);h+=d?telaDiag(um,d):`<div class="bl"><h2>O que melhorar</h2>${melhorar(um).map(x=>itemM(x)).join('')}</div>`;
 if(um.top.length)h+=`<div class="bl"><h2>Vídeos que mais renderam</h2>${um.top.map(v=>`<a class="vd" href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><b>${esc(v.titulo)}</b><small>${fmt(v.views)} views · retenção ${v.ret}%</small></span></a>`).join('')}</div>`;
 h+=`<div class="bl"><h2>Comentários</h2>${um.comentarios.length?um.comentarios.map(m=>`<div class="com"><small>${esc(m.autor)} · ${new Date(m.quando).toLocaleDateString('pt-BR')}</small>${m.pergunta?'<i>pergunta</i>':''}<br>${esc(m.texto)}</div>`).join(''):'<p class="nota">Nenhum comentário ainda.</p>'}</div>`}
-else{h+=`<div class="bl"><h2>O que melhorar</h2>${ok.map(c=>[melhorar(c)[0],c.id]).sort((a,b)=>b[0][0]-a[0][0]).slice(0,3).map(x=>itemM(...x)).join('')}</div>
+else{h+=`<div class="bl"><h2>O que melhorar</h2>${ok.map(c=>[resumo(c),c.id]).sort((a,b)=>b[0][0]-a[0][0]).map(x=>itemM(...x)).join('')}</div>
 <div class="bl"><h2>Seus canais</h2>${ok.slice().sort((a,b)=>(b.totais.views||0)-(a.totais.views||0)).map(c=>`<button class="can" data-q="${c.id}">${ico(c.id)}<span><b>${esc(c.nome)}</b><small>${fmt(c.inscritos)} inscritos</small></span>${mini(c.serie)}<span class="d"><b>${curto(c.totais.views||0)}</b>${selo(tend(c.serie,'views'))}</span></button>`).join('')}</div>`}
 h+=`<p class="nota" style="margin:0 2px 8px">▲ ▼ comparam a metade mais nova do período com a mais antiga. Dados de ${dm(D.periodo.ini)} a ${dm(D.periodo.fim)}.</p>`;
 $('tela').innerHTML=h;leitura(s)}
@@ -141,6 +165,8 @@ else if(b.dataset.m){met=b.dataset.m;desenhar()}
 else if(b.dataset.con)conectar(b.dataset.con)
 else if(b.dataset.d){dias=+b.dataset.d;document.querySelectorAll('#per button').forEach(x=>x.classList.toggle('on',x===b));carrega()}});
 $('login').onsubmit=(e)=>{e.preventDefault();gravar(CH,$('senha').value);carrega()};
+document.addEventListener('submit',e=>{const id=e.target.dataset.ctr;if(!id)return;e.preventDefault();const v=parseFloat(e.target.querySelector('input').value.replace(',','.').replace('%',''));
+if(!(v>=0&&v<=100)){$('msg').textContent='Digite só o número, por exemplo 1,7.';return}$('msg').textContent='';const h=new Date();gravar('ctr_'+id,JSON.stringify({v,dia:String(h.getDate()).padStart(2,'0')+'/'+String(h.getMonth()+1).padStart(2,'0')}));desenhar()});
 contas();carrega();
 </script>
 <script src="/nav.js?v=1"></script>

@@ -132,6 +132,35 @@ function dicas(c) {
   return out;
 }
 
+const segundos_ = (iso) => { const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso || ''); return m ? (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) : 0; };
+
+/** Dados por vídeo, origem das views e curvas de retenção, para o diagnóstico (painel/diagnostico.js). Falhou? A tela usa o resumo simples. */
+async function detalhes(base, tk, channelId) {
+  const [r, t, up] = await Promise.all([
+    J_(`${base}&metrics=views,engagedViews,averageViewPercentage,averageViewDuration,subscribersGained&dimensions=video&sort=-views&maxResults=200`, tk),
+    J_(`${base}&metrics=views&dimensions=insightTrafficSourceType&sort=-views`, tk).catch(() => ({ rows: [] })),
+    // datas reais de postagem: o Analytics chega com 2 a 3 dias de atraso
+    J_(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails,status&playlistId=UU${String(channelId || '').slice(2)}&maxResults=50`, tk).catch(() => ({ items: [] })),
+  ]);
+  const linhas = r.rows || [], info = {};
+  const lotes = []; for (let i = 0; i < linhas.length; i += 50) lotes.push(linhas.slice(i, i + 50).map((x) => x[0]));
+  await Promise.all(lotes.map(async (ids) => {
+    const j = await J_(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status&id=${ids.join(',')}`, tk);
+    for (const v of j.items || []) info[v.id] = v;
+  }));
+  // só vídeo público: as cópias [PT] não listadas do Leonida Daily distorcem a conta
+  const videos = linhas.filter(([id]) => info[id]?.status?.privacyStatus === 'public').map(([id, views, engajadas, ret, media, subs]) => ({
+    id, views, engajadas, ret, media, subs, titulo: info[id].snippet.title, publicado: info[id].snippet.publishedAt, dur: segundos_(info[id].contentDetails.duration) }));
+  const recentes = (f, min) => videos.filter((v) => f(v) && v.views >= min).sort((a, b) => (a.publicado < b.publicado ? 1 : -1));
+  const alvo = [...recentes((v) => v.dur > 180, 20).slice(0, 3), ...recentes((v) => v.dur && v.dur <= 180, 200).slice(0, 4)];
+  await Promise.all(alvo.map(async (v) => {
+    const j = await J_(`${base}&metrics=audienceWatchRatio&dimensions=elapsedVideoTimeRatio&filters=video==${v.id}`, tk).catch(() => null);
+    if (j?.rows?.length) v.curva = j.rows;
+  }));
+  const postados = (up.items || []).filter((i) => i.status?.privacyStatus === 'public').map((i) => i.contentDetails.videoPublishedAt).filter(Boolean);
+  return { videos, trafego: t.rows || [], postados };
+}
+
 async function metricas(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
@@ -144,15 +173,17 @@ async function metricas(req, res) {
       const a = await acessoDe(id, process.env.GITHUB_TOKEN);
       if (!a) return { ...c, erro: 'não conectado' };
       const base = `https://youtubeanalytics.googleapis.com/v2/reports?ids=channel==MINE&startDate=${dia_(ini)}&endDate=${dia_(fim)}`;
-      const [d, t, v, ch] = await Promise.all([
+      const [d, t, v, ch, det] = await Promise.all([
         J_(`${base}&metrics=views,estimatedMinutesWatched,averageViewPercentage,subscribersGained&dimensions=day&sort=day`, a.tk),
         J_(`${base}&metrics=views,estimatedMinutesWatched,averageViewPercentage,subscribersGained,likes,comments`, a.tk),
         J_(`${base}&metrics=views,averageViewPercentage&dimensions=video&sort=-views&maxResults=5`, a.tk).catch(() => ({ rows: [] })),
         J_('https://www.googleapis.com/youtube/v3/channels?part=statistics&mine=true', a.tk).catch(() => ({})),
+        detalhes(base, a.tk, a.conf.channelId).catch((e) => { console.error('[detalhes]', id, e.message); return { videos: [], trafego: [], postados: [] }; }),
       ]);
       c.serie = (d.rows || []).map(([dd, views, min, ret, subs]) => ({ dia: dd, views, min, ret, subs }));
       const [views, min, ret, subs, likes, coms] = (t.rows || [[0, 0, null, 0, 0, 0]])[0];
       c.totais = { views, horas: Math.round(min / 60), ret: ret == null ? null : Math.round(ret), subs, likes, coms };
+      c.videos = det.videos; c.trafego = det.trafego; c.postados = det.postados;
       c.inscritos = Number(ch?.items?.[0]?.statistics?.subscriberCount || 0);
       const ids = (v.rows || []).map((r) => r[0]);
       if (ids.length) {
