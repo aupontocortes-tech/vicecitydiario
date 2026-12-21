@@ -1,0 +1,179 @@
+/**
+ * Conectar canais do YouTube (Analytics, só leitura) ao app.
+ * POST /api/google-login {senha, canal} -> {url} (login do Google, state assinado)
+ * GET  /api/google-login?status=1       -> quais canais já estão conectados
+ * Segredos só em process.env: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_TOKEN, SENHA_PAINEL.
+ */
+import crypto from 'crypto';
+import { OWNER } from './canais.js';
+import { headersGithub, senhaCorreta } from './config.js';
+
+const REPO = 'vicecitydiario';
+const REDIRECT = 'https://vicecitydiario-5aof.vercel.app/api/google-callback';
+const CANAIS = { vcd: 'Leonida Daily', nv: 'Nunca Visto', ms: 'Análise Shinobi', vf: 'Veil Frequency', pc: 'Poder em Crise' };
+const SCOPES = [
+  'https://www.googleapis.com/auth/yt-analytics.readonly',
+  'https://www.googleapis.com/auth/youtube.readonly',
+  'https://www.googleapis.com/auth/youtube.force-ssl', // ler comentários
+].join(' ');
+
+function chave() { return crypto.createHash('sha256').update('meuscanais-google:' + (process.env.GOOGLE_CLIENT_SECRET || '').trim()).digest(); }
+function assina(txt) { return crypto.createHmac('sha256', chave()).update(txt).digest('base64url').slice(0, 32); }
+function cifra(obj) {
+  const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', chave(), iv);
+  const ct = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64');
+}
+function decifra(b64) {
+  const b = Buffer.from(b64, 'base64'); const d = crypto.createDecipheriv('aes-256-gcm', chave(), b.subarray(0, 12));
+  d.setAuthTag(b.subarray(12, 28));
+  return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'));
+}
+async function lerBody(req) {
+  if (req.body != null) return typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body;
+  const c = []; for await (const k of req) c.push(k); const raw = Buffer.concat(c).toString('utf8');
+  return raw ? JSON.parse(raw) : {};
+}
+
+async function login(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const id = (process.env.GOOGLE_CLIENT_ID || '').trim(), secret = (process.env.GOOGLE_CLIENT_SECRET || '').trim(), token = process.env.GITHUB_TOKEN;
+  const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+
+  if (req.method === 'POST') {
+    let b; try { b = await lerBody(req); } catch { return res.status(400).json({ erro: 'JSON inválido' }); }
+    if (!senhaCorreta(b.senha, process.env.SENHA_PAINEL)) return res.status(401).json({ erro: 'Senha errada' });
+    if (!CANAIS[b.canal]) return res.status(400).json({ erro: 'Canal inválido' });
+    if (!id || !secret) return res.status(503).json({ erro: 'Falta colocar GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no Vercel.' });
+    const base = `${b.canal}.${Date.now()}`; const state = `${base}.${assina(base)}`;
+    const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+      client_id: id, redirect_uri: REDIRECT, response_type: 'code', scope: SCOPES,
+      access_type: 'offline', prompt: 'consent select_account', include_granted_scopes: 'true', state }).toString();
+    return res.status(200).json({ url });
+  }
+
+  if (q.status) {
+    const out = {};
+    await Promise.all(Object.keys(CANAIS).map(async (c) => {
+      const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/google/contas/${c}.enc?ref=main`, { headers: headersGithub(token) });
+      out[c] = r.ok;
+    }));
+    return res.status(200).json({ canais: CANAIS, conectados: out, configurado: !!(id && secret) });
+  }
+  return res.status(400).json({ erro: 'Use POST ou ?status=1' });
+}
+
+
+function pagina_(res, status, titulo, texto) {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  return res.status(status).send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${titulo}</title><body style="font-family:system-ui;background:#120a1f;color:#f3eef8;padding:32px;max-width:520px;margin:auto">
+<h1 style="font-size:1.4rem">${titulo}</h1><p style="font-size:1.05rem;line-height:1.5">${texto}</p>
+<p><a style="color:#28e6dc;font-weight:700" href="/canais.html">← Voltar ao app</a></p></body>`);
+}
+async function salvaNoGithub(canal, conteudo, token) {
+  const url = `https://api.github.com/repos/${OWNER}/${REPO}/contents/google/contas/${canal}.enc`;
+  const atual = await fetch(url + '?ref=main', { headers: headersGithub(token) });
+  const sha = atual.ok ? (await atual.json()).sha : undefined;
+  const r = await fetch(url, { method: 'PUT', headers: headersGithub(token, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ message: `Google: canal conectado (${canal})`, content: Buffer.from(conteudo).toString('base64'), branch: 'main', sha }) });
+  if (!r.ok) throw new Error('GitHub ' + r.status);
+}
+
+async function callback(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const id = (process.env.GOOGLE_CLIENT_ID || '').trim(), secret = (process.env.GOOGLE_CLIENT_SECRET || '').trim(), token = process.env.GITHUB_TOKEN;
+  const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  if (q.error) return pagina_(res, 400, 'Login cancelado', 'O Google não autorizou: ' + String(q.error));
+  const [canal, ts, sig] = String(q.state || '').split('.');
+  if (!CANAIS[canal] || !sig || assina(`${canal}.${ts}`) !== sig || Date.now() - Number(ts) > 30 * 60 * 1000)
+    return pagina_(res, 400, 'Link expirado', 'Volte ao app e toque em "Conectar" de novo.');
+  try {
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: id, client_secret: secret, code: String(q.code), grant_type: 'authorization_code', redirect_uri: REDIRECT }) });
+    const t = await r.json();
+    if (!t.refresh_token) throw new Error(t.error_description || t.error || 'sem refresh_token');
+    if (!String(t.scope || '').includes('yt-analytics.readonly')) throw new Error('faltou marcar a permissão de métricas');
+    let nome = '', channelId = '';
+    try {
+      const u = await (await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', { headers: { Authorization: `Bearer ${t.access_token}` } })).json();
+      nome = u?.items?.[0]?.snippet?.title || ''; channelId = u?.items?.[0]?.id || '';
+    } catch {}
+    await salvaNoGithub(canal, cifra({ canal, channelId, refresh_token: t.refresh_token, scope: t.scope, nome, quando: new Date().toISOString() }), token);
+    return pagina_(res, 200, '✅ Canal conectado', `O canal <b>${nome || CANAIS[canal]}</b> agora aparece nas métricas do app como <b>${CANAIS[canal]}</b>.`);
+  } catch (e) {
+    console.error('[google-callback]', e);
+    return pagina_(res, 500, 'Não deu certo', 'Erro ao conectar: ' + String(e.message).slice(0, 200));
+  }
+}
+
+
+const J_ = async (url, tk) => { const r = await fetch(url, { headers: { Authorization: `Bearer ${tk}` } }); const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || r.status); return j; };
+const dia_ = (d) => d.toISOString().slice(0, 10);
+
+async function acessoDe(canal, ghToken) {
+  const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/google/contas/${canal}.enc?ref=main`, { headers: headersGithub(ghToken) });
+  if (!r.ok) return null;
+  const conf = decifra(Buffer.from((await r.json()).content, 'base64').toString('utf8'));
+  const t = await (await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID.trim(), client_secret: process.env.GOOGLE_CLIENT_SECRET.trim(), refresh_token: conf.refresh_token, grant_type: 'refresh_token' }) })).json();
+  if (!t.access_token) throw new Error('Permissão expirou: conecte o canal de novo');
+  return { tk: t.access_token, conf };
+}
+
+function dicas(c) {
+  const out = []; const s = c.serie; if (s.length < 7) return ['Ainda pouco dado: volte em alguns dias.'];
+  const meio = Math.floor(s.length / 2), soma = (a, k) => a.reduce((x, y) => x + (y[k] || 0), 0);
+  const v1 = soma(s.slice(0, meio), 'views'), v2 = soma(s.slice(meio), 'views');
+  if (v1 > 0) out.push(v2 >= v1 ? `Views subiram ${Math.round((v2 / v1 - 1) * 100)}% na 2ª metade do período.` : `Views caíram ${Math.round((1 - v2 / v1) * 100)}% na 2ª metade: veja o que mudou nos últimos vídeos.`);
+  if (c.totais.ret != null) out.push(c.totais.ret < 60 ? `Retenção média ${c.totais.ret}%: abaixo de 60%. Gancho mais forte nos 2 primeiros segundos e cortar enrolação.` : `Retenção média ${c.totais.ret}%: boa. Repita o formato dos melhores vídeos.`);
+  if (c.top[0]) out.push(`Melhor vídeo: "${c.top[0].titulo}" (${c.top[0].views} views). Faça parte 2 ou mesmo tema.`);
+  return out;
+}
+
+async function metricas(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  if (!senhaCorreta(q.senha, process.env.SENHA_PAINEL)) return res.status(401).json({ erro: 'Senha errada' });
+  const dias = Math.min(Math.max(parseInt(q.dias) || 28, 7), 90);
+  const fim = new Date(Date.now() - 86400000), ini = new Date(fim.getTime() - (dias - 1) * 86400000);
+  const lista = await Promise.all(Object.entries(CANAIS).map(async ([id, nome]) => {
+    const c = { id, nome, ok: false, serie: [], totais: {}, comentarios: [], top: [] };
+    try {
+      const a = await acessoDe(id, process.env.GITHUB_TOKEN);
+      if (!a) return { ...c, erro: 'não conectado' };
+      const base = `https://youtubeanalytics.googleapis.com/v2/reports?ids=channel==MINE&startDate=${dia_(ini)}&endDate=${dia_(fim)}`;
+      const [d, t, v, ch] = await Promise.all([
+        J_(`${base}&metrics=views,estimatedMinutesWatched,averageViewPercentage,subscribersGained&dimensions=day&sort=day`, a.tk),
+        J_(`${base}&metrics=views,estimatedMinutesWatched,averageViewPercentage,subscribersGained,likes,comments`, a.tk),
+        J_(`${base}&metrics=views,averageViewPercentage&dimensions=video&sort=-views&maxResults=5`, a.tk).catch(() => ({ rows: [] })),
+        J_('https://www.googleapis.com/youtube/v3/channels?part=statistics&mine=true', a.tk).catch(() => ({})),
+      ]);
+      c.serie = (d.rows || []).map(([dd, views, min, ret, subs]) => ({ dia: dd, views, min, ret, subs }));
+      const [views, min, ret, subs, likes, coms] = (t.rows || [[0, 0, null, 0, 0, 0]])[0];
+      c.totais = { views, horas: Math.round(min / 60), ret: ret == null ? null : Math.round(ret), subs, likes, coms };
+      c.inscritos = Number(ch?.items?.[0]?.statistics?.subscriberCount || 0);
+      const ids = (v.rows || []).map((r) => r[0]);
+      if (ids.length) {
+        const tit = await J_(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${ids.join(',')}`, a.tk).catch(() => ({ items: [] }));
+        const m = Object.fromEntries((tit.items || []).map((x) => [x.id, x.snippet.title]));
+        c.top = (v.rows || []).map(([vid, vw, rt]) => ({ id: vid, titulo: m[vid] || vid, views: vw, ret: Math.round(rt || 0) }));
+      }
+      try {
+        const cm = await J_(`https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&allThreadsRelatedToChannelId=${a.conf.channelId}&maxResults=10&order=time`, a.tk);
+        c.comentarios = (cm.items || []).map((i) => { const s = i.snippet.topLevelComment.snippet; return { autor: s.authorDisplayName, texto: String(s.textDisplay).replace(/<[^>]+>/g, '').slice(0, 220), quando: s.publishedAt, video: i.snippet.videoId, pergunta: /\?/.test(s.textDisplay) }; });
+      } catch {}
+      c.ok = true; c.dicas = dicas(c);
+    } catch (e) { c.erro = String(e.message).slice(0, 160); }
+    return c;
+  }));
+  return res.status(200).json({ periodo: { ini: dia_(ini), fim: dia_(fim), dias }, canais: lista });
+}
+
+export default async function handler(req, res) {
+  const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  if (q.acao === 'callback' || q.state) return callback(req, res);
+  if (q.acao === 'metricas') return metricas(req, res);
+  return login(req, res);
+}

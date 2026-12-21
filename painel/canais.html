@@ -41,11 +41,11 @@ try{$('senha').value=localStorage.getItem('vcd_painel_senha')||''}catch{}
 function grafico(serie,k,cor){if(!serie.length)return'';const W=600,H=110,v=serie.map(s=>s[k]||0),mx=Math.max(...v,1);
 const p=v.map((y,i)=>`${(i/(v.length-1||1))*W},${H-8-(y/mx)*(H-20)}`).join(' ');
 return `<svg viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="${cor}" stroke-width="3" points="${p}"/><text x="0" y="12" fill="#b9aec9" font-size="12">máx ${fmt(Math.round(mx))}</text></svg>`}
-async function conectar(canal){const senha=$('senha').value;const r=await fetch('/api/google-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha,canal})});const j=await r.json();if(j.url)location.href=j.url;else $('msg').textContent=j.erro||'Erro';}
+async function conectar(canal){const senha=$('senha').value;const r=await fetch('/api/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha,canal})});const j=await r.json();if(j.url)location.href=j.url;else $('msg').textContent=j.erro||'Erro';}
 window.conectar=conectar;
 async function carrega(){const senha=$('senha').value;try{localStorage.setItem('vcd_painel_senha',senha)}catch{}
 $('msg').textContent='Carregando…';
-const r=await fetch('/api/metricas?dias='+dias+'&senha='+encodeURIComponent(senha));const j=await r.json();
+const r=await fetch('/api/google?acao=metricas&dias='+dias+'&senha='+encodeURIComponent(senha));const j=await r.json();
 if(!r.ok){$('msg').textContent=j.erro||'Erro';return}
 $('msg').textContent='';$('periodo').textContent=`De ${j.periodo.ini} a ${j.periodo.fim}`;
 const ok=j.canais.filter(c=>c.ok);

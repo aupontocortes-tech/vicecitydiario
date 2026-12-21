@@ -43,6 +43,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/google-callback",
+      "destination": "/api/google?acao=callback"
+    },
+    {
       "source": "/prev/:file",
       "destination": "https://raw.githubusercontent.com/aupontocortes-tech/vicecitydiario/main/painel/prev/:file"
     }
