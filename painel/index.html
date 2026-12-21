@@ -121,28 +121,27 @@
       color: var(--texto-suave);
     }
 
-    .atalhos {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-      margin-bottom: 16px;
-      font-size: 0.95rem;
-      font-weight: 600;
-    }
-
+    /* Botões do menu: todos do mesmo tamanho, cada um com a sua cor */
+    .atalhos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
     .atalhos a {
-      color: var(--ciano);
+      --c: #28e6dc;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      min-height: 60px; padding: 8px 10px; border-radius: 14px;
+      font-size: 1rem; font-weight: 800; line-height: 1.2;
+      background: var(--c); color: #14101c; box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
     }
-
-    .atalhos a#link-producao:not([hidden]) { display:block; flex:1 1 100%; order:-1; text-align:center; font-size:1.25rem; font-weight:800; padding:16px 12px; border-radius:14px; background:linear-gradient(135deg,#ffb347,#ff8a00); color:#1a1200; border:0; box-shadow:0 4px 14px rgba(255,138,0,.35); }
-    .atalhos a#link-sugestoes {
-      font-size: 1.35rem;
-      font-weight: 800;
-    }
-
-    .atalhos a:hover {
-      color: var(--amarelo);
-    }
+    .atalhos a[hidden] { display: none; }
+    .atalhos a:hover { text-decoration: none; filter: brightness(1.08); }
+    .atalhos a:active { transform: scale(.97); }
+    .atalhos a#link-producao { --c: #ff9a1f; }
+    .atalhos a#link-canais { --c: #4da3ff; }
+    .atalhos a#link-sugestoes { --c: #ffde28; }
+    .atalhos a#link-roteiros { --c: #28e6dc; }
+    .atalhos a#link-longos { --c: #b79bff; }
+    .atalhos a#link-nvshorts { --c: #6fe39a; }
+    .atalhos a#link-tiktok { --c: #ff85bd; }
+    .atalhos a#atalho-instalar { --c: #d5d0de; }
+    .dica-arrastar { grid-column: 1 / -1; text-align: center; font-size: .85rem; color: var(--texto-suave); }
 
     /* ===== Banner instalar app (na frente, no topo) ===== */
     .banner-instalar {
@@ -1368,14 +1367,15 @@
     </header>
 
     <nav class="atalhos" aria-label="Navegação do painel">
-      <a href="/sugestoes.html" id="link-sugestoes">Sugestões de vídeo</a>
-      <a href="/roteiros.html" id="link-roteiros">Ver roteiros</a>
       <a href="/producao.html" id="link-producao" hidden>🎬 Produção</a>
-      <a href="/longos.html" id="link-longos" hidden>Vídeos longos</a>
+      <a href="/canais.html" id="link-canais">📊 Análise</a>
+      <a href="/sugestoes.html" id="link-sugestoes">💡 Sugestões de vídeo</a>
+      <a href="/roteiros.html" id="link-roteiros">📝 Ver roteiros</a>
+      <a href="/longos.html" id="link-longos" hidden>🎞️ Vídeos longos</a>
       <a href="/nv-shorts.html" id="link-nvshorts" hidden>🦅 Shorts do urubu</a>
-      <a href="/tiktok.html" id="link-tiktok">TikTok</a>
-      <a href="/canais.html" id="link-canais">Canais</a>
-      <a href="#instalar-app" id="atalho-instalar">Baixar no celular</a>
+      <a href="/tiktok.html" id="link-tiktok">🎵 TikTok</a>
+      <a href="#instalar-app" id="atalho-instalar">📲 Baixar no celular</a>
+      <span class="dica-arrastar">Arraste a tela para a esquerda para abrir a Análise</span>
     </nav>
 
     <!-- Mensagem na frente: baixar / instalar o app -->
@@ -2665,5 +2665,13 @@
       });
     }
   </script>
+<script>
+/* arrastar a tela para o lado troca entre o app e a Análise */
+(function(){let x=0,y=0,t=0,ok=false;
+const rola=(e)=>{for(;e&&e!==document.body;e=e.parentElement){if(/^(INPUT|TEXTAREA|SELECT|VIDEO|AUDIO)$/.test(e.tagName))return true;if(e.scrollWidth>e.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(e).overflowX))return true}return false};
+addEventListener('touchstart',e=>{ok=e.touches.length===1&&!rola(e.target);x=e.touches[0].clientX;y=e.touches[0].clientY;t=Date.now()},{passive:true});
+addEventListener('touchend',e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
+if(Math.abs(dx)>90&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-t<700&&dx<0)location.href='/canais.html'},{passive:true})})();
+</script>
 </body>
 </html>
