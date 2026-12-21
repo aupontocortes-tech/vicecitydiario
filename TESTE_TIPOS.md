@@ -9,3 +9,4 @@ data | tipo | título | id
 2026-12-17 | 3 | GTA 6 Lucia's Makeup Wears Off, and Salons Charge Up to $145 💄 | (id após postar)
 2026-12-19 | 1 | Road Signs in GTA 6 Point to Places That Aren't on the Map 🗺️ | (id após postar)
 2026-12-20 | 2 | How Long Is GTA 6? One Player Took 42 Hours, Another 115 ⏱️ | (id após postar)
+2026-12-21 | 2 | Where to Find Free Guns in GTA 6: A Secret Warehouse 🔫 | (id após postar)

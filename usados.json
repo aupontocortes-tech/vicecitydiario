@@ -1,115 +1,5 @@
 [
 {
-"src": "T1",
-"start": 11.0,
-"data": "2026-11-20"
-},
-{
-"src": "T2",
-"start": 140.0,
-"data": "2026-11-20"
-},
-{
-"src": "LAUNCH",
-"start": 5.0,
-"data": "2026-11-20"
-},
-{
-"src": "EXT",
-"start": 1128.0,
-"data": "2026-11-20"
-},
-{
-"src": "T1",
-"start": 35.8,
-"data": "2026-11-20"
-},
-{
-"src": "EXT",
-"start": 1133.3,
-"data": "2026-11-20"
-},
-{
-"src": "T2",
-"start": 146.8,
-"data": "2026-11-20"
-},
-{
-"src": "T2",
-"start": 6.28,
-"data": "2026-11-20"
-},
-{
-"src": "T1",
-"start": 23.2,
-"data": "2026-11-20"
-},
-{
-"src": "EXT",
-"start": 992.0,
-"data": "2026-11-20"
-},
-{
-"src": "LAUNCH",
-"start": 26.25,
-"data": "2026-11-20"
-},
-{
-"src": "LAUNCH",
-"start": 12.5,
-"data": "2026-11-20"
-},
-{
-"src": "T2",
-"start": 41.7,
-"data": "2026-11-20"
-},
-{
-"src": "T1",
-"start": 69.0,
-"data": "2026-11-20"
-},
-{
-"src": "T2",
-"start": 42.0,
-"data": "2026-11-20"
-},
-{
-"src": "OUTNOW",
-"start": 18.0,
-"data": "2026-11-20"
-},
-{
-"src": "T2",
-"start": 14.0,
-"data": "2026-11-20"
-},
-{
-"src": "T1",
-"start": 61.0,
-"data": "2026-11-20"
-},
-{
-"src": "T1",
-"start": 69.8,
-"data": "2026-11-20"
-},
-{
-"src": "OUTNOW",
-"start": 19.3,
-"data": "2026-11-20"
-},
-{
-"src": "OUTNOW",
-"start": 10.8,
-"data": "2026-11-20"
-},
-{
-"src": "/tmp/clipzip/GTAVI_Official_Cover_Art_Landscape.mp4",
-"start": 8.0,
-"data": "2026-11-20"
-},
-{
 "src": "/tmp/vcd_cache/EXT_1010.mp4",
 "start": 3.3,
 "data": "2026-11-21"
@@ -2318,5 +2208,75 @@
 "src": "/tmp/vcd_cache/EXT_1399hl.mp4",
 "start": 0.0,
 "data": "2026-12-20"
+},
+{
+"src": "/tmp/vcd_cache/LAUNCH_72whsp.mp4",
+"start": 0.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/EXT_301wh.mp4",
+"start": 6.3,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/EXT_539whsp.mp4",
+"start": 0.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/T2_49whsp.mp4",
+"start": 0.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1328wh.mp4",
+"start": 0.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/EXT_301wh.mp4",
+"start": 2.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1460wh.mp4",
+"start": 0.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/LAUNCH_27whsp.mp4",
+"start": 0.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/LAUNCH_65whsp.mp4",
+"start": 0.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/EXT_963wh.mp4",
+"start": 1.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/T1_19whsp.mp4",
+"start": 0.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1460wh.mp4",
+"start": 3.0,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/EXT_1331wh.mp4",
+"start": 1.2,
+"data": "2026-12-21"
+},
+{
+"src": "/tmp/vcd_cache/EXT_803wh.mp4",
+"start": 0.0,
+"data": "2026-12-21"
 }
 ]
