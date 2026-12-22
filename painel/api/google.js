@@ -161,12 +161,111 @@ async function detalhes(base, tk, channelId) {
   return { videos, trafego: t.rows || [], postados };
 }
 
+/**
+ * Horários de mais views. O YouTube não entrega views por hora na API, então o cron da Vercel
+ * (24 agendamentos diários, um por hora, em vercel.json) chama /api/horas e guardamos a diferença das views.
+ * Tudo fica em horas.json no branch dados-horas: um commit só, sem histórico e sem deploy.
+ * leituras = [início em minutos desde 1970, duração em minutos, views ganhas]
+ */
+const RAMO_HORAS = 'dados-horas', DIAS_HORAS = 35, BURACO_MAX = 180;
+
+async function lerHoras(ghToken) {
+  const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/horas.json?ref=${RAMO_HORAS}`, { headers: headersGithub(ghToken) });
+  if (r.status === 404) return {};
+  if (!r.ok) throw new Error('GitHub ' + r.status); // nunca tratar falha como arquivo vazio: apagaria o histórico
+  return JSON.parse(Buffer.from((await r.json()).content, 'base64').toString('utf8'));
+}
+
+async function gravarHoras(dados, ghToken) {
+  const api = `https://api.github.com/repos/${OWNER}/${REPO}/git`;
+  const manda = async (rota, method, body) => {
+    const r = await fetch(api + rota, { method, headers: headersGithub(ghToken, { 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+    if (!r.ok) throw Object.assign(new Error(`GitHub ${r.status} em ${rota}`), { status: r.status });
+    return r.json();
+  };
+  const semDeploy = JSON.stringify({ git: { deploymentEnabled: false } });
+  const arq = (path, content) => ({ path, mode: '100644', type: 'blob', content });
+  const tree = await manda('/trees', 'POST', { tree: [arq('horas.json', JSON.stringify(dados)), arq('vercel.json', semDeploy), arq('painel/vercel.json', semDeploy)] });
+  const commit = await manda('/commits', 'POST', { message: 'Views por hora', tree: tree.sha, parents: [] });
+  try { await manda(`/refs/heads/${RAMO_HORAS}`, 'PATCH', { sha: commit.sha, force: true }); }
+  catch (e) {
+    if (e.status !== 422 && e.status !== 404) throw e;
+    await manda('/refs', 'POST', { ref: `refs/heads/${RAMO_HORAS}`, sha: commit.sha });
+  }
+}
+
+/** Views de agora dos 200 vídeos públicos mais novos: { id: [views, publicado] } */
+async function viewsAgora(tk, channelId) {
+  const pub = {}; let pagina = '';
+  for (let i = 0; i < 4; i++) {
+    const j = await J_(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=UU${String(channelId || '').slice(2)}&maxResults=50${pagina && '&pageToken=' + pagina}`, tk);
+    for (const x of j.items || []) pub[x.contentDetails.videoId] = x.contentDetails.videoPublishedAt;
+    if (!(pagina = j.nextPageToken || '')) break;
+  }
+  const ids = Object.keys(pub), lotes = [], out = {};
+  for (let i = 0; i < ids.length; i += 50) lotes.push(ids.slice(i, i + 50));
+  await Promise.all(lotes.map(async (l) => {
+    const j = await J_(`https://www.googleapis.com/youtube/v3/videos?part=statistics,status&id=${l.join(',')}`, tk);
+    for (const v of j.items || []) if (v.status?.privacyStatus === 'public') out[v.id] = [Number(v.statistics?.viewCount || 0), pub[v.id]];
+  }));
+  return out;
+}
+
+/** Soma uma leitura ao canal. Vídeo novo conta desde o zero; vídeo antigo que só agora entrou na lista não conta. */
+function somarLeitura(antes, agora, minuto) {
+  const c = { t: minuto, v: {}, leituras: (antes?.leituras || []).filter((l) => l[0] > minuto - DIAS_HORAS * 1440) };
+  for (const [id, x] of Object.entries(agora)) c.v[id] = x[0];
+  const dur = antes ? minuto - antes.t : 0;
+  if (dur > 0 && dur <= BURACO_MAX) {
+    let ganhou = 0;
+    for (const [id, [views, publicado]] of Object.entries(agora)) {
+      if (id in antes.v) ganhou += Math.max(0, views - antes.v[id]);
+      else if (Date.parse(publicado) / 60000 >= antes.t) ganhou += views;
+    }
+    c.leituras.push([antes.t, dur, ganhou]);
+  }
+  return c;
+}
+
+/** Média de views por hora do dia, no horário de Brasília. */
+function perfilHoras(c) {
+  if (!c) return null;
+  const views = Array(24).fill(0), min = Array(24).fill(0);
+  for (const [ini, dur, ganhou] of c.leituras) {
+    for (let m = ini; m < ini + dur;) {
+      const fim = Math.min(ini + dur, (Math.floor(m / 60) + 1) * 60), h = (Math.floor(m / 60) + 21) % 24;
+      views[h] += ganhou * (fim - m) / dur; min[h] += fim - m; m = fim;
+    }
+  }
+  return { media: views.map((v, h) => (min[h] ? Math.round(v / min[h] * 600) / 10 : null)), dias: Math.floor(min.reduce((a, b) => a + b, 0) / 1440 * 10) / 10, ultima: c.t * 60000 };
+}
+
+/** Rota pública de propósito (o cron chama sem senha): só devolve ok e ignora chamadas seguidas. */
+async function coletarHoras(res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const gh = process.env.GITHUB_TOKEN, minuto = Math.floor(Date.now() / 60000);
+  try {
+    const dados = await lerHoras(gh);
+    if (Object.values(dados).some((c) => minuto - c.t < 20)) return res.status(200).json({ ok: true, pulou: true });
+    let lidos = 0;
+    await Promise.all(Object.keys(CANAIS).map(async (id) => {
+      try {
+        const a = await acessoDe(id, gh); if (!a) return;
+        dados[id] = somarLeitura(dados[id], await viewsAgora(a.tk, a.conf.channelId), minuto); lidos++;
+      } catch (e) { console.error('[horas]', id, e.message); }
+    }));
+    if (lidos) await gravarHoras(dados, gh);
+    return res.status(lidos ? 200 : 502).json({ ok: lidos > 0, canais: lidos });
+  } catch (e) { console.error('[horas]', e); return res.status(500).json({ ok: false }); }
+}
+
 async function metricas(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
   if (!senhaCorreta(q.senha, process.env.SENHA_PAINEL)) return res.status(401).json({ erro: 'Senha errada' });
   const dias = Math.min(Math.max(parseInt(q.dias) || 28, 7), 90);
   const fim = new Date(Date.now() - 86400000), ini = new Date(fim.getTime() - (dias - 1) * 86400000);
+  const horas = lerHoras(process.env.GITHUB_TOKEN).catch((e) => { console.error('[horas]', e.message); return {}; });
   const lista = await Promise.all(Object.entries(CANAIS).map(async ([id, nome]) => {
     const c = { id, nome, ok: false, serie: [], totais: {}, comentarios: [], top: [] };
     try {
@@ -199,12 +298,14 @@ async function metricas(req, res) {
     } catch (e) { c.erro = String(e.message).slice(0, 160); }
     return c;
   }));
+  const hs = await horas; for (const c of lista) c.horas = perfilHoras(hs[c.id]);
   return res.status(200).json({ periodo: { ini: dia_(ini), fim: dia_(fim), dias }, canais: lista });
 }
 
 export default async function handler(req, res) {
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
   if (q.acao === 'callback' || q.state) return callback(req, res);
+  if (q.acao === 'horas') return coletarHoras(res);
   if (q.acao === 'metricas') return metricas(req, res);
   return login(req, res);
 }

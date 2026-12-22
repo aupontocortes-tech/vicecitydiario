@@ -62,6 +62,7 @@ summary{cursor:pointer;font-weight:700;font-size:.92rem;min-height:28px}
 #pdl{border:0;margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);color:var(--txt);border-radius:20px 20px 0 0;padding:14px 14px calc(84px + env(safe-area-inset-bottom))}#pdl::backdrop{background:rgba(0,0,0,.6)}
 .ptop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.ptop h2{font-size:1.15rem;font-weight:800}.ptop button{min-height:44px;padding:0 12px;font-weight:700;color:var(--suave)}
 .pp h3{font-size:1.05rem;line-height:1.3;font-weight:800;margin:4px 0}.pp p{font-size:.9rem;line-height:1.45;margin-top:4px}.pp small{color:var(--suave);font-size:.79rem;font-weight:700}.pac{display:flex;gap:8px;margin-top:12px}.pac button{flex:1;min-height:46px;border-radius:12px;background:var(--card2);font-weight:700;font-size:.92rem}.pac .sim{background:var(--laranja);color:#17110a}.pac button:disabled{opacity:.5}
+#hg .sel{fill:#fff}#hg{margin-top:8px;cursor:pointer}
 #msg{color:var(--suave);font-size:.86rem}#msg:not(:empty){margin-bottom:8px}
 </style>
 </head>
@@ -103,6 +104,18 @@ const area=(a,b,c)=>b-a>1?`<path d="${linha(a,b)}L${X(b-1)} ${H-B}L${X(a)} ${H-B
 const c=M[k].c,corpo=cai?area(0,m,c)+area(m-1,n,'var(--verm)'):area(0,n,c);
 return `<svg id="g" viewBox="0 0 ${W} ${H}" role="img" aria-label="${M[k].n} por dia"><line x1="0" x2="${W}" y1="${T}" y2="${T}" stroke="#2b2e35"/><line x1="0" x2="${W}" y1="${H-B}" y2="${H-B}" stroke="#2b2e35"/>${corpo}${n<2?`<circle cx="${X(0)}" cy="${Y(v[0])}" r="4" fill="${c}"/>`:''}<g id="cur"></g><text x="0" y="10" fill="#a4a9b2" font-size="11">${curto(Math.round(mx))}${M[k].s||''}</text><text x="0" y="${H-5}" fill="#a4a9b2" font-size="11">${dm(s[0].dia)}</text><text x="${W}" y="${H-5}" fill="#a4a9b2" font-size="11" text-anchor="end">${dm(s[n-1].dia)}</text></svg>`}
 function mini(s){const v=s.map(x=>x.views||0),n=v.length;if(n<2)return'<span></span>';const mx=Math.max(...v,1),t=tend(s,'views');return `<svg viewBox="0 0 76 28" aria-hidden="true"><polyline fill="none" stroke="${t!=null&&t<=-5?'var(--verm)':'var(--laranja)'}" stroke-width="2" stroke-linejoin="round" points="${v.map((y,i)=>`${(2+i*72/(n-1)).toFixed(1)},${(26-y/mx*24).toFixed(1)}`).join(' ')}"/></svg>`}
+
+// horários com mais views: barras de 0h a 23h (Brasília), as 3 horas seguidas mais fortes em laranja
+function melhorJanela(m){let b=0,mx=-1;for(let i=0;i<24;i++){const t=m[i]+m[(i+1)%24]+m[(i+2)%24];if(t>mx){mx=t;b=i}}return b}
+function horarios(c){const H=c.horas,tem=H?H.media.filter(x=>x!=null).length:0,cx=(t)=>`<div class="bl"><h2>Horários com mais views</h2>${t}</div>`;
+if(tem<24)return cx(`<p class="nota">Juntando os dados: ${tem} de 24 horas anotadas. O gráfico aparece quando completar um dia inteiro.</p>`);
+const m=H.media;if(m.reduce((a,b)=>a+b,0)<20)return cx('<p class="nota">Este canal ainda tem poucas views por dia para mostrar um horário forte.</p>');
+const b=melhorJanela(m),forte=(h)=>(h-b+24)%24<3,mx=Math.max(...m),W=360,B=104,T=16;
+return cx(`<div class="leit" id="hl"><b>Mais forte: ${b}h às ${(b+3)%24}h</b><span>toque numa barra</span></div>
+<svg id="hg" viewBox="0 0 ${W} 124" role="img" aria-label="Média de views por hora do dia. ${m.map((v,h)=>h+'h: '+fmt(Math.round(v))).join(', ')}"><line x1="0" x2="${W}" y1="${B}" y2="${B}" stroke="#2b2e35"/>${m.map((v,h)=>{const a=v>0?Math.max(2,v/mx*(B-T)):0,r=Math.min(4,a),x=h*15+1;return a?`<path data-h="${h}" d="M${x} ${B}V${(B-a+r).toFixed(1)}q0 ${-r} ${r} ${-r}h${13-2*r}q${r} 0 ${r} ${r}V${B}Z" fill="${forte(h)?'var(--laranja)':'#5a606c'}"/>`:''}).join('')}<text x="0" y="10" fill="#a4a9b2" font-size="11">${curto(Math.round(mx))} views por hora</text>${[0,6,12,18,23].map(h=>`<text x="${h*15+7.5}" y="119" fill="#a4a9b2" font-size="11" text-anchor="${h===0?'start':h===23?'end':'middle'}"${h===0?' dx="-7"':h===23?' dx="7"':''}>${h}h</text>`).join('')}</svg>
+<p class="nota" style="margin-top:6px">${H.dias<7?`Prévia com ${fmt(Math.floor(H.dias))} ${Math.floor(H.dias)===1?'dia':'dias'} de dados. Fica confiável a partir de 7 dias.`:`Média dos últimos ${Math.floor(H.dias)} dias.`} Horário de Brasília. A hora em que você posta também puxa as barras.</p>`)}
+function tocarHoras(c){const g=$('hg');if(!g)return;g.onclick=(e)=>{const r=g.getBoundingClientRect(),h=Math.min(23,Math.max(0,Math.floor((e.clientX-r.left)/r.width*24)));
+g.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));const p=g.querySelector(`[data-h="${h}"]`);if(p)p.classList.add('sel');$('hl').innerHTML=`<b>${fmt(Math.round(c.horas.media[h]))} views em média</b><span>das ${h}h às ${(h+1)%24}h</span>`}}
 
 // o que melhorar: [gravidade, cor, sinal, título, o que fazer]
 function melhorar(c){const o=[],tv=tend(c.serie,'views'),tr=tend(c.serie,'ret'),r=c.totais.ret;
@@ -174,11 +187,11 @@ let h=`<div class="nums">${card('views',curto(t.views),selo(tend(s,'views')))}${
 <div class="bl"><div class="leit" id="leit"></div>${grafico(s,met)}</div>`;
 if(um){const d=diag(um);if(d&&PROPOSTAS[um.id])h+='<button id="pbt" aria-haspopup="dialog" hidden></button>';h+=d?telaDiag(um,d):`<div class="bl"><h2>O que melhorar</h2>${melhorar(um).map(x=>itemM(x)).join('')}</div>`;
 if(um.top.length)h+=`<div class="bl"><h2>Vídeos que mais renderam</h2>${um.top.map(v=>`<a class="vd" href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><b>${esc(v.titulo)}</b><small>${fmt(v.views)} views · retenção ${v.ret}%</small></span></a>`).join('')}</div>`;
-h+=`<div class="bl"><h2>Comentários</h2>${um.comentarios.length?um.comentarios.map(m=>`<div class="com"><small>${esc(m.autor)} · ${new Date(m.quando).toLocaleDateString('pt-BR')}</small>${m.pergunta?'<i>pergunta</i>':''}<br>${esc(m.texto)}</div>`).join(''):'<p class="nota">Nenhum comentário ainda.</p>'}</div>`}
+h+=`<div class="bl"><h2>Comentários</h2>${um.comentarios.length?um.comentarios.map(m=>`<div class="com"><small>${esc(m.autor)} · ${new Date(m.quando).toLocaleDateString('pt-BR')}</small>${m.pergunta?'<i>pergunta</i>':''}<br>${esc(m.texto)}</div>`).join(''):'<p class="nota">Nenhum comentário ainda.</p>'}</div>`+horarios(um)}
 else{h+=`<div class="bl"><h2>O que melhorar</h2>${ok.map(c=>[resumo(c),c.id]).sort((a,b)=>b[0][0]-a[0][0]).map(x=>itemM(...x)).join('')}</div>
 <div class="bl"><h2>Seus canais</h2>${ok.slice().sort((a,b)=>(b.totais.views||0)-(a.totais.views||0)).map(c=>`<button class="can" data-q="${c.id}">${ico(c.id)}<span><b>${esc(c.nome)}</b><small>${fmt(c.inscritos)} inscritos</small></span>${mini(c.serie)}<span class="d"><b>${curto(c.totais.views||0)}</b>${selo(tend(c.serie,'views'))}</span></button>`).join('')}</div>`}
 h+=`<p class="nota" style="margin:0 2px 8px">▲ ▼ comparam a metade mais nova do período com a mais antiga. Dados de ${dm(D.periodo.ini)} a ${dm(D.periodo.fim)}.</p>`;
-$('tela').innerHTML=h;leitura(s);if($('pbt')){if(AJ[quem]&&!AJ[quem].erro)botaoProp();else lerAj(quem)}}
+$('tela').innerHTML=h;leitura(s);if(um)tocarHoras(um);if($('pbt')){if(AJ[quem]&&!AJ[quem].erro)botaoProp();else lerAj(quem)}}
 function leitura(s){const L=$('leit'),g=$('g');if(!s.length)return;const k=met,m=M[k];const base=()=>{L.innerHTML=`<b>${k==='subs'?'Inscritos novos':m.n} por dia</b><span>toque no gráfico</span>`};base();
 if(g)g.onclick=(e)=>{const r=g.getBoundingClientRect(),n=s.length,i=Math.min(n-1,Math.max(0,Math.round((e.clientX-r.left)/r.width*(n-1)))),v=s[i][k]||0,mx=Math.max(...s.map(x=>x[k]||0),1),x=n<2?180:4+i*352/(n-1),y=130-Math.max(v,0)/mx*116;
 L.innerHTML=`<b>${fmt(Math.round(v))}${m.s||''} ${k==='subs'?'novos':k==='views'?'views':'de retenção'}</b><span>dia ${dm(s[i].dia)}</span>`;$('cur').innerHTML=`<line x1="${x}" x2="${x}" y1="14" y2="130" stroke="#6b717c"/><circle cx="${x}" cy="${y}" r="5" fill="#fff"/>`}}

@@ -47,8 +47,43 @@
       "destination": "/api/google?acao=callback"
     },
     {
+      "source": "/api/horas",
+      "destination": "/api/google?acao=horas"
+    },
+    {
       "source": "/prev/:file",
       "destination": "https://raw.githubusercontent.com/aupontocortes-tech/vicecitydiario/main/painel/prev/:file"
     }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "dados-horas": false
+    }
+  },
+  "crons": [
+    { "path": "/api/horas", "schedule": "0 0 * * *" },
+    { "path": "/api/horas", "schedule": "0 1 * * *" },
+    { "path": "/api/horas", "schedule": "0 2 * * *" },
+    { "path": "/api/horas", "schedule": "0 3 * * *" },
+    { "path": "/api/horas", "schedule": "0 4 * * *" },
+    { "path": "/api/horas", "schedule": "0 5 * * *" },
+    { "path": "/api/horas", "schedule": "0 6 * * *" },
+    { "path": "/api/horas", "schedule": "0 7 * * *" },
+    { "path": "/api/horas", "schedule": "0 8 * * *" },
+    { "path": "/api/horas", "schedule": "0 9 * * *" },
+    { "path": "/api/horas", "schedule": "0 10 * * *" },
+    { "path": "/api/horas", "schedule": "0 11 * * *" },
+    { "path": "/api/horas", "schedule": "0 12 * * *" },
+    { "path": "/api/horas", "schedule": "0 13 * * *" },
+    { "path": "/api/horas", "schedule": "0 14 * * *" },
+    { "path": "/api/horas", "schedule": "0 15 * * *" },
+    { "path": "/api/horas", "schedule": "0 16 * * *" },
+    { "path": "/api/horas", "schedule": "0 17 * * *" },
+    { "path": "/api/horas", "schedule": "0 18 * * *" },
+    { "path": "/api/horas", "schedule": "0 19 * * *" },
+    { "path": "/api/horas", "schedule": "0 20 * * *" },
+    { "path": "/api/horas", "schedule": "0 21 * * *" },
+    { "path": "/api/horas", "schedule": "0 22 * * *" },
+    { "path": "/api/horas", "schedule": "0 23 * * *" }
   ]
 }
