@@ -1,135 +1,5 @@
 [
 {
-"src": "/tmp/vcd_cache/EXT_1010.mp4",
-"start": 3.3,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_402.mp4",
-"start": 10.2,
-"data": "2026-11-21"
-},
-{
-"src": "LAUNCH",
-"start": 67.05,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_556.mp4",
-"start": 5.2,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_402.mp4",
-"start": 29.5,
-"data": "2026-11-21"
-},
-{
-"src": "LAUNCH",
-"start": 40.45,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/clipzip/GTAVI_Official_Cover_Art_Landscape.mp4",
-"start": 16.3,
-"data": "2026-11-21"
-},
-{
-"src": "T2",
-"start": 66.2,
-"data": "2026-11-21"
-},
-{
-"src": "T1",
-"start": 49.95,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_88.mp4",
-"start": 5.0,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_1085.mp4",
-"start": 19.3,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_1085.mp4",
-"start": 7.6,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_1422.mp4",
-"start": 6.6,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_785.mp4",
-"start": 16.2,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_840.mp4",
-"start": 1.0,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_785.mp4",
-"start": 5.6,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_505.mp4",
-"start": 12.5,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_785.mp4",
-"start": 0.0,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_505.mp4",
-"start": 20.5,
-"data": "2026-11-21"
-},
-{
-"src": "LAUNCH",
-"start": 55.5,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_1210.mp4",
-"start": 4.0,
-"data": "2026-11-21"
-},
-{
-"src": "OUTNOW",
-"start": 2.0,
-"data": "2026-11-21"
-},
-{
-"src": "LAUNCH",
-"start": 49.0,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_1260.mp4",
-"start": 4.0,
-"data": "2026-11-21"
-},
-{
-"src": "/tmp/vcd_cache/EXT_710.mp4",
-"start": 4.0,
-"data": "2026-11-21"
-},
-{
-"src": "T2",
-"start": 53.0,
-"data": "2026-11-21"
-},
-{
 "src": "/tmp/vcd_cache/EXT_816p.mp4",
 "start": 0.1,
 "data": "2026-11-22"
@@ -2642,6 +2512,81 @@
 {
 "src": "EXT",
 "start": 842.4,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 493.4,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 505.6,
+"data": "2026-12-22"
+},
+{
+"src": "T2",
+"start": 118.87,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 554.4,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 557.4,
+"data": "2026-12-22"
+},
+{
+"src": "T2",
+"start": 120.75,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 1075.6,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 784,
+"data": "2026-12-22"
+},
+{
+"src": "T1",
+"start": 32.62,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 764.3,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 1119.4,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 1062,
+"data": "2026-12-22"
+},
+{
+"src": "LAUNCH",
+"start": 40.48,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 1122.5,
+"data": "2026-12-22"
+},
+{
+"src": "EXT",
+"start": 528,
 "data": "2026-12-22"
 }
 ]
