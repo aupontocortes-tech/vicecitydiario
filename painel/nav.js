@@ -52,7 +52,8 @@
   }
   folha.addEventListener('click', (e) => { if (e.target === folha) { folha.hidden = true; desenhar(); } });
 
-  const carregar = () => { painel.style.visibility = 'visible'; if (!painel.firstChild) { const f = document.createElement('iframe'); f.title = 'Análise dos canais'; f.src = '/canais.html'; painel.append(f); } };
+  let carregou = 0;                                // app aberto há muito tempo: recarrega para pegar tela e números novos
+  const carregar = () => { painel.style.visibility = 'visible'; if (painel.firstChild && !aberta && Date.now() - carregou > 15 * 60000) painel.firstChild.remove(); if (!painel.firstChild) { carregou = Date.now(); const f = document.createElement('iframe'); f.title = 'Análise dos canais'; f.src = '/canais.html'; painel.append(f); } };
   const pos = (px) => { painel.style.transform = `translateX(${px})`; };
   const P = window.PainelAnalise = {
     mostrar(dx) { carregar(); painel.classList.remove('anima'); pos(Math.max(innerWidth - dx, 0) + 'px'); },

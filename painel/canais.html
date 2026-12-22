@@ -107,13 +107,14 @@ function mini(s){const v=s.map(x=>x.views||0),n=v.length;if(n<2)return'<span></s
 
 // horários com mais views: barras de 0h a 23h (Brasília), as 3 horas seguidas mais fortes em laranja
 function melhorJanela(m){let b=0,mx=-1;for(let i=0;i<24;i++){const t=m[i]+m[(i+1)%24]+m[(i+2)%24];if(t>mx){mx=t;b=i}}return b}
-function horarios(c){const H=c.horas,tem=H?H.media.filter(x=>x!=null).length:0,cx=(t)=>`<div class="bl"><h2>Horários com mais views</h2>${t}</div>`;
+function horarios(c){const H=c.horas,tem=H?H.media.filter(x=>x!=null).length:0,cx=(t)=>`<div class="bl" id="hrs"><h2>Horários com mais views</h2>${t}</div>`;
 if(tem<24)return cx(`<p class="nota">Juntando os dados: ${tem} de 24 horas anotadas. O gráfico aparece quando completar um dia inteiro.</p>`);
 const m=H.media;if(m.reduce((a,b)=>a+b,0)<20)return cx('<p class="nota">Este canal ainda tem poucas views por dia para mostrar um horário forte.</p>');
 const b=melhorJanela(m),forte=(h)=>(h-b+24)%24<3,mx=Math.max(...m),W=360,B=104,T=16;
 return cx(`<div class="leit" id="hl"><b>Mais forte: ${b}h às ${(b+3)%24}h</b><span>toque numa barra</span></div>
 <svg id="hg" viewBox="0 0 ${W} 124" role="img" aria-label="Média de views por hora do dia. ${m.map((v,h)=>h+'h: '+fmt(Math.round(v))).join(', ')}"><line x1="0" x2="${W}" y1="${B}" y2="${B}" stroke="#2b2e35"/>${m.map((v,h)=>{const a=v>0?Math.max(2,v/mx*(B-T)):0,r=Math.min(4,a),x=h*15+1;return a?`<path data-h="${h}" d="M${x} ${B}V${(B-a+r).toFixed(1)}q0 ${-r} ${r} ${-r}h${13-2*r}q${r} 0 ${r} ${r}V${B}Z" fill="${forte(h)?'var(--laranja)':'#5a606c'}"/>`:''}).join('')}<text x="0" y="10" fill="#a4a9b2" font-size="11">${curto(Math.round(mx))} views por hora</text>${[0,6,12,18,23].map(h=>`<text x="${h*15+7.5}" y="119" fill="#a4a9b2" font-size="11" text-anchor="${h===0?'start':h===23?'end':'middle'}"${h===0?' dx="-7"':h===23?' dx="7"':''}>${h}h</text>`).join('')}</svg>
 <p class="nota" style="margin-top:6px">${H.dias<7?`Prévia com ${fmt(Math.floor(H.dias))} ${Math.floor(H.dias)===1?'dia':'dias'} de dados. Fica confiável a partir de 7 dias.`:`Média dos últimos ${Math.floor(H.dias)} dias.`} Horário de Brasília. A hora em que você posta também puxa as barras.</p>`)}
+const resumoHoras=(c)=>{const H=c.horas,tem=H?H.media.filter(x=>x!=null).length:0;if(tem<24)return`juntando dados: ${tem} de 24 horas`;if(H.media.reduce((a,b)=>a+b,0)<20)return'poucas views ainda';const b=melhorJanela(H.media);return`mais forte: ${b}h às ${(b+3)%24}h`};
 function tocarHoras(c){const g=$('hg');if(!g)return;g.onclick=(e)=>{const r=g.getBoundingClientRect(),h=Math.min(23,Math.max(0,Math.floor((e.clientX-r.left)/r.width*24)));
 g.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));const p=g.querySelector(`[data-h="${h}"]`);if(p)p.classList.add('sel');$('hl').innerHTML=`<b>${fmt(Math.round(c.horas.media[h]))} views em média</b><span>das ${h}h às ${(h+1)%24}h</span>`}}
 
@@ -189,7 +190,8 @@ if(um){const d=diag(um);if(d&&PROPOSTAS[um.id])h+='<button id="pbt" aria-haspopu
 if(um.top.length)h+=`<div class="bl"><h2>Vídeos que mais renderam</h2>${um.top.map(v=>`<a class="vd" href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><b>${esc(v.titulo)}</b><small>${fmt(v.views)} views · retenção ${v.ret}%</small></span></a>`).join('')}</div>`;
 h+=`<div class="bl"><h2>Comentários</h2>${um.comentarios.length?um.comentarios.map(m=>`<div class="com"><small>${esc(m.autor)} · ${new Date(m.quando).toLocaleDateString('pt-BR')}</small>${m.pergunta?'<i>pergunta</i>':''}<br>${esc(m.texto)}</div>`).join(''):'<p class="nota">Nenhum comentário ainda.</p>'}</div>`+horarios(um)}
 else{h+=`<div class="bl"><h2>O que melhorar</h2>${ok.map(c=>[resumo(c),c.id]).sort((a,b)=>b[0][0]-a[0][0]).map(x=>itemM(...x)).join('')}</div>
-<div class="bl"><h2>Seus canais</h2>${ok.slice().sort((a,b)=>(b.totais.views||0)-(a.totais.views||0)).map(c=>`<button class="can" data-q="${c.id}">${ico(c.id)}<span><b>${esc(c.nome)}</b><small>${fmt(c.inscritos)} inscritos</small></span>${mini(c.serie)}<span class="d"><b>${curto(c.totais.views||0)}</b>${selo(tend(c.serie,'views'))}</span></button>`).join('')}</div>`}
+<div class="bl"><h2>Seus canais</h2>${ok.slice().sort((a,b)=>(b.totais.views||0)-(a.totais.views||0)).map(c=>`<button class="can" data-q="${c.id}">${ico(c.id)}<span><b>${esc(c.nome)}</b><small>${fmt(c.inscritos)} inscritos</small></span>${mini(c.serie)}<span class="d"><b>${curto(c.totais.views||0)}</b>${selo(tend(c.serie,'views'))}</span></button>`).join('')}</div>
+<div class="bl"><h2>Horários com mais views</h2>${ok.map(c=>`<button class="mel" data-q="${c.id}" data-hrs style="align-items:center">${ico(c.id)}<span style="flex:1"><b>${esc(c.nome)}</b><p>${resumoHoras(c)}</p></span><em style="font-style:normal;color:var(--suave)">›</em></button>`).join('')}</div>`}
 h+=`<p class="nota" style="margin:0 2px 8px">▲ ▼ comparam a metade mais nova do período com a mais antiga. Dados de ${dm(D.periodo.ini)} a ${dm(D.periodo.fim)}.</p>`;
 $('tela').innerHTML=h;leitura(s);if(um)tocarHoras(um);if($('pbt')){if(AJ[quem]&&!AJ[quem].erro)botaoProp();else lerAj(quem)}}
 function leitura(s){const L=$('leit'),g=$('g');if(!s.length)return;const k=met,m=M[k];const base=()=>{L.innerHTML=`<b>${k==='subs'?'Inscritos novos':m.n} por dia</b><span>toque no gráfico</span>`};base();
@@ -211,7 +213,7 @@ catch(e){if(n===pedido)$('msg').textContent=velho?'Sem conexão: mostrando os ú
 
 document.addEventListener('click',e=>{if(e.target===$('pdl')){$('pdl').close();return}const b=e.target.closest('button');if(!b)return;
 if(b.id==='pbt'){folhaProp();$('pdl').showModal();return}if('pf' in b.dataset){$('pdl').close();return}if(b.dataset.pa){agirProp(b);return}
-if(b.dataset.q){quem=b.dataset.q;desenhar();scrollTo(0,0);const a=document.querySelector('#fil .on');if(a)a.scrollIntoView({inline:'center',block:'nearest'})}
+if(b.dataset.q){quem=b.dataset.q;desenhar();scrollTo(0,0);const a=document.querySelector('#fil .on');if(a)a.scrollIntoView({inline:'center',block:'nearest'});if('hrs' in b.dataset&&$('hrs'))$('hrs').scrollIntoView({block:'center'})}
 else if(b.dataset.m){met=b.dataset.m;desenhar()}
 else if(b.dataset.con)conectar(b.dataset.con)
 else if(b.dataset.d){dias=+b.dataset.d;document.querySelectorAll('#per button').forEach(x=>x.classList.toggle('on',x===b));carrega()}});
