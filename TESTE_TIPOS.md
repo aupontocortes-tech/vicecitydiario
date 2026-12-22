@@ -12,3 +12,4 @@ data | tipo | título | id
 2026-12-21 | 2 | Where to Find Free Guns in GTA 6: A Secret Warehouse 🔫 | (id após postar)
 2026-12-21 | 2 | 3 GTA 6 Controls the Game Never Teaches You 🎮 | (id após postar)
 2026-12-21 | 2 | GTA 6 Laptop Password: Free Car You Can Miss Forever 🚗 | (id após postar)
+2026-12-22 | 2 | Where to Find $10,000 and a Secret Gun in GTA 6 🦀 | (id após postar)
