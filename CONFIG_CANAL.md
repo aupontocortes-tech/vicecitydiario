@@ -5,6 +5,7 @@ Arquivo editado pelo painel. Não coloque senhas aqui.
 ## AJUSTES APROVADOS PELO THIAGO NO APP — VALEM MAIS que qualquer outra regra deste arquivo em conflito
 TESTE = em teste, siga em todo vídeo novo. FIXO = já deu certo, continue seguindo.
 - [TESTE] TEMA: 4 dos próximos 7 Shorts são "How to" ou "Where to find" sobre dinheiro, arma ou lugar secreto, com cena oficial que mostre. <!--ajuste vcd-tema-1 2026-12-21 1048-->
+- [TESTE] FINAL: antes do loop, a voz diz "Follow for the next GTA 6 secret", em até 2 segundos. Sem botão na tela e sem vermelho. <!--ajuste vcd-insc-1 2026-12-21 0.52-->
 
 ## BRIEFING v1 (20/12/2026) — VALE MAIS que qualquer regra abaixo em conflito (estratégia, formato, duração, cena, tema, versão PT)
 Meta (7 dias): passar de 65% em "continuaram assistindo" e de 2 mil views por Short. Tema que passar de 3 mil views ganha PARTE 2 em até 3 dias (use o mesmo gancho, ângulo novo).
