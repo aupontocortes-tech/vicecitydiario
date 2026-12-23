@@ -133,6 +133,8 @@ export default async function handler(req, res) {
     else if (a === 'feedback') fn = (d) => { d.feedback.push({ txt: String(b.txt || '').slice(0, 800), cena: b.cena || null, hora: hora(), feito: false }); };
     else if (a === 'liberar') fn = (d) => { d.aguardando = ''; d.liberado = true; d.log.push({ txt: 'Você liberou: pode seguir', ok: true, hora: hora() }); };
     else if (a === 'publicar') {
+      const atual = await ler(token, id);
+      if (atual && atual.d.formato === 'short') return resp(res, 400, { erro: 'Short não publica por este botão' });
       const dr = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/naruto_publicar.yml/dispatches`, { method: 'POST', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { video: id } }) });
       if (!dr.ok) return resp(res, 500, { erro: 'não consegui iniciar a publicação (' + dr.status + ')' });
       fn = (d) => { d.aprovadoFinal = true; d.pedirPublicar = true; d.log.push({ txt: 'Publicando agora…', ok: false, hora: hora() }); };

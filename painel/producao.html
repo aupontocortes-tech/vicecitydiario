@@ -60,6 +60,7 @@ function desenhar(){const a=$('#app');if(!cur){a.innerHTML=shortsHtml()+`<button
  h+=`<div class="card"><label>Correção geral (o robô aplica na próxima etapa)</label><textarea id="fb" style="min-height:70px"></textarea><button onclick="corrigir(null)">Enviar correção</button>${(v.feedback||[]).map(f=>`<div class="lg"><i>${f.feito?'✓':'…'}</i>${f.cena?'Cena '+f.cena+': ':''}${esc(f.txt)}</div>`).join('')}</div>`}
  if(aba==='video'){h+=v.previewVideo?`<div class="card"><video controls playsinline src="${esc(v.previewVideo)}"></video></div>`:'<div class="vazio">O vídeo aparece aqui quando o robô terminar a prévia.</div>';
  if(v.link)h+=`<div class="card">✅ Publicado: <a style="color:var(--az)" href="${esc(v.link)}">${esc(v.link)}</a></div>`;
+ else if(v.formato==='short')h+=`<div class="card">📱 Este é um Short. Não sai sozinho: me peça para publicar.</div>`;
  else h+=`<div class="card"><label><input type="checkbox" style="width:auto" id="p7" ${v.publicar7h?'checked':''} onchange="salvar7()"> Publicar sozinho às 7h se estiver pronto e aprovado</label><button class="ok" style="margin-top:8px" onclick="publicar()" ${v.etapa==='pronto'?'':'disabled'}>🚀 Aprovar e publicar agora</button>${v.etapa==='pronto'?'':'<small style="color:var(--sf)">Libera quando o vídeo estiver pronto.</small>'}</div>`}
  h+=`<button class="sec" style="margin-top:14px" onclick="apagar()">Apagar vídeo</button>`;a.innerHTML=h}
 const COR=c=>{const ok=!!((c.imgs&&c.imgs.length)||c.img)&&!(c.falta&&!c.faltaOk);if(ok)return['cv','🟩 Imagem pronta'];if(c.textoEdicao)return['cz','🟦 Eu faço na edição'];return['ca','🟨 Você faz (imagem)']};
@@ -75,7 +76,7 @@ async function aprovarImagens(b){if(!confirm('Aprovar todas as imagens que ainda
 async function cok(n,ok){await api({acao:'cenaok',id:cur.id,n:String(n),ok});await carregar();cur=V.find(v=>v.id===cur.id);desenhar()}
 function PGPT(c,t){const src=(c.textoEdicao||'')+' '+(c.midia||'');let tx=c.letra||'';if(!tx){const m=src.match(/\[(?:TEXTO|IMPACTO|FRASE)\s*:\s*([^\]]+)\]/i)||src.match(/[“"]([^”"]{1,80})[”"]/);if(m)tx=m[1].trim()}
  const cor=c.cor||'letras brancas com contorno preto grosso (palavra de destaque em laranja #FF8C1A)';
- let r='Crie uma imagem horizontal 16:9, alta qualidade, nítida, sem marca d\'água, sem bordas.\nCENA: '+t.replace(/^🤖[^:]*:\s*/,'')+'\n';
+ let r='Crie uma imagem '+(cur.formato==='short'?'VERTICAL 9:16 (formato de Short)':'horizontal 16:9')+', alta qualidade, nítida, sem marca d\'água, sem bordas.\nCENA: '+t.replace(/^🤖[^:]*:\s*/,'')+'\n';
  r+=tx?'TEXTO NA IMAGEM: escreva EXATAMENTE "'+tx+'" (sem mudar nenhuma letra, sem erro de ortografia), fonte grossa e grande, centralizado, cor: '+cor+', bem legível com contraste alto sobre o fundo. Nenhum outro texto.':'SEM TEXTO: não escreva nenhuma letra, número, legenda ou logo na imagem.';
  return r}
 async function cp(n,k){const c=cur.storyboard.find(x=>x.n===n);let t=c[k]||(k==='busca'||k==='prompt'?(c.falta||c.midia):'')||c.trecho;if(k==='prompt'&&c.tipo!=='video')t=PGPT(c,t);try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}alert('Copiado!')}
