@@ -44,7 +44,7 @@
   }
   function abrirMais() {
     const c = canal(), q = '?canal=' + c;
-    folha.innerHTML = '<div>' + (c === 'ms' || c === 'nv' ? `<a href="/sugestoes.html${q}">💡 Sugestões de vídeo</a>` : '')
+    folha.innerHTML = '<div>' + `<a href="/radar.html${q}">🔥 Em alta no nicho</a>` + (c === 'ms' || c === 'nv' ? `<a href="/sugestoes.html${q}">💡 Sugestões de vídeo</a>` : '')
       + `<a href="/longos.html${q}" data-longos hidden>🎞️ Vídeos longos</a>` + (c === 'vf' ? '' : `<a href="/tiktok.html${q}">🎵 TikTok</a>`)
       + '<a href="/?instalar=1">📲 Baixar no celular</a></div>';
     folha.hidden = false; desenhar();
@@ -72,4 +72,26 @@
   document.addEventListener('click', (e) => { if (e.target.closest('.btn-canal')) setTimeout(desenhar, 0); });
   if (pag !== 'canais') gesto(-1, P.mostrar, (ok) => (ok ? P.abrir() : P.esconder()), () => !aberta && folha.hidden && !document.querySelector('[role="dialog"]:not([hidden])'));
   desenhar();
+
+  /* Início: aviso do que está bombando nos canais do nicho (tela radar.html) */
+  if (pag !== 'index') return;
+  const sel = document.getElementById('seletor-canal'); if (!sel) return;
+  const av = document.createElement('a'); av.className = 'alta'; sel.after(av);
+  const ler = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const pinta = (c) => {
+    const d = ler('radar_' + c), vistos = ler('radar_visto_' + c) || [], n = d ? d.bombando.filter((v) => !vistos.includes(v.id)).length : 0;
+    av.href = '/radar.html?canal=' + c; av.classList.toggle('novo', n > 0);
+    av.innerHTML = `<span>🔥</span><b>${n ? (n === 1 ? '1 vídeo novo bombando' : n + ' vídeos novos bombando') + ' no nicho' : 'Em alta no nicho'}</b><i>›</i>`;
+  };
+  async function avisar() {
+    const c = canal(); pinta(c);
+    let senha = ''; try { senha = localStorage.getItem('vcd_painel_senha') || ''; } catch {}
+    const d = ler('radar_' + c); if (!senha || (d && Date.now() - d.lido < 60 * 60000)) return;
+    try {
+      const r = await fetch('/api/google?acao=radar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha, canal: c, fazer: 'ver' }) });
+      if (!r.ok) return; localStorage.setItem('radar_' + c, JSON.stringify({ ...(await r.json()), lido: Date.now() }));
+      if (canal() === c) pinta(c);
+    } catch {}
+  }
+  avisar(); sel.addEventListener('click', () => setTimeout(avisar, 0));
 })();

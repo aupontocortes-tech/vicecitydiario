@@ -57,7 +57,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "dados-horas": false
+      "dados-horas": false,
+      "dados-radar": false
     }
   },
   "crons": [

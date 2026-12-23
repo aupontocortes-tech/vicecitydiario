@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0c0d0f" />
+<link rel="manifest" href="/manifest.json" />
+<link rel="icon" href="/app-icon-192.png" type="image/png" />
+<title>Em alta no nicho</title>
+<link rel="stylesheet" href="/app.css?v=2">
+<style>
+:root{--bg:#0c0d0f;--card:#17191d;--card2:#202329;--laranja:#ff8a1f;--amarelo:#ffd21f;--txt:#f4f5f7;--suave:#a4a9b2;--linha:#2b2e35}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:16px/1.4 "Segoe UI",system-ui,sans-serif}
+.w{width:min(100%,560px);margin:0 auto;padding:12px 14px 16px}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--amarelo);outline-offset:2px}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+h1{font-size:1.3rem;font-weight:800;letter-spacing:-.01em}
+.topo button{min-height:40px;padding:0 12px;border-radius:10px;background:var(--card);font-size:.85rem;font-weight:700;color:var(--suave)}
+.fil{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 10px;padding:0 14px}
+.fil::-webkit-scrollbar{display:none}
+.fil button{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 13px 0 6px;border-radius:20px;background:var(--card);font-size:.86rem;font-weight:700;color:var(--suave)}
+.fil .on{background:var(--txt);color:#111}
+.ico{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none;background:#3a3e47}
+.bl{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.bl h2{font-size:1rem;font-weight:800;margin-bottom:4px}
+.nota{color:var(--suave);font-size:.85rem}
+#msg{color:var(--suave);font-size:.9rem}#msg:not(:empty){margin:0 2px 10px}
+.v{padding:12px 0;border-top:1px solid var(--linha)}.v:first-of-type{border-top:0}
+.v>a{display:grid;grid-template-columns:112px 1fr;gap:12px}
+.v img{width:112px;height:63px;object-fit:cover;border-radius:8px;background:#000}
+.v b{font-size:.95rem;line-height:1.3;display:block;overflow-wrap:anywhere}.v small{color:var(--suave);font-size:.8rem;display:block;margin-top:3px}
+.vz{display:inline-block;font-size:.76rem;font-weight:800;border-radius:6px;padding:2px 8px;background:var(--laranja);color:#17110a;margin-bottom:5px}.vz.s{background:var(--amarelo)}
+.gua{min-height:44px;margin-top:8px;padding:0 14px;border-radius:12px;background:var(--card2);font-size:.88rem;font-weight:700}.gua:disabled{color:var(--suave)}
+.t{border-top:1px solid var(--linha)}.t:first-of-type{border-top:0}
+.t summary{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;min-height:54px;padding:8px 0;cursor:pointer;list-style:none}.t summary::-webkit-details-marker{display:none}
+.t summary b{font-size:1.02rem;overflow-wrap:anywhere}.t summary small{display:block;color:var(--suave);font-size:.8rem}.t summary em{font-style:normal;font-weight:800}
+.t>div{padding-bottom:12px}.t>div a{display:block;padding:6px 0;font-size:.9rem;overflow-wrap:anywhere}.t>div a small{color:var(--suave)}
+.c{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--linha)}.c:first-of-type{border-top:0}
+.c img{width:36px;height:36px;border-radius:50%;background:#3a3e47}.c b{display:block;font-size:.93rem;line-height:1.25;overflow-wrap:anywhere}.c small{color:var(--suave);font-size:.79rem}
+.c button{min-height:44px;padding:0 13px;border-radius:12px;background:var(--card2);font-size:.86rem;font-weight:700}.c .sim{background:var(--laranja);color:#17110a}
+.ent{display:flex;gap:8px;margin-top:8px}.ent input{flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid var(--linha);background:var(--bg);color:var(--txt);padding:0 12px;font:inherit}.ent button{min-height:46px;padding:0 16px;border-radius:12px;background:var(--laranja);color:#17110a;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{min-height:42px;padding:0 13px;border-radius:12px;background:var(--card2);font-size:.86rem;font-weight:700}
+button:disabled{opacity:.55;cursor:default}
+</style>
+</head>
+<body><div class="w">
+<div class="topo"><h1>Em alta no nicho</h1><button id="atu">Atualizar</button></div>
+<div class="fil" id="fil" role="group" aria-label="Seu canal"></div>
+<form class="bl" id="login" hidden><h2>Senha do painel</h2><div class="ent"><input type="password" id="senha" aria-label="Senha do painel" autocomplete="current-password"><button>Entrar</button></div></form>
+<p id="msg" role="status"></p>
+<div id="tela"></div>
+<section class="bl" id="cad" hidden>
+<h2>Adicionar canal do nicho</h2>
+<p class="nota">Cole o link do canal ou de um vídeo dele. Também vale o @ ou o nome.</p>
+<form class="ent" id="fb"><input id="txt" maxlength="200" aria-label="Link, @ ou nome do canal" placeholder="@canal ou link" autocapitalize="off" autocomplete="off"><button>Buscar</button></form>
+<div class="chips" id="chips"></div>
+<p class="nota" id="msgb" role="status" style="margin-top:8px"></p>
+<div id="ach"></div>
+</section>
+</div>
+<script src="/canais-ui.js?v=4"></script>
+<script>
+// NICHO: busca pronta de cada canal. PARECIDOS: canais já analisados que servem de referência.
+const NICHO={vcd:'GTA 6 shorts',nv:'curiosidades animais shorts',ms:'Naruto Boruto análise',vf:'scary horror stories narration'};
+const PARECIDOS={nv:['@Quase_Educativo','@tudoem30','@vocesabiaquez','@DesconstruindoUniverso','@eusabermuito']};
+const ROBO=['vcd','nv'];
+const $=(i)=>document.getElementById(i),CH='vcd_painel_senha';
+const ler=(k)=>{try{return localStorage.getItem(k)||''}catch{return''}},gravar=(k,v)=>{try{localStorage.setItem(k,v)}catch{}},lerJ=(k)=>{try{return JSON.parse(ler(k))}catch{return null}};
+const esc=(t)=>String(t??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const curto=(n)=>n==null?'—':n<10000?Number(n).toLocaleString('pt-BR'):Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(n);
+const vz=(x)=>x.toLocaleString('pt-BR',{maximumFractionDigits:1})+'x';
+const ha=(d)=>{const h=Math.max(0,(Date.now()-Date.parse(d))/36e5);return h<1?'agora há pouco':h<24?`há ${Math.floor(h)} h`:Math.floor(h/24)===1?'há 1 dia':`há ${Math.floor(h/24)} dias`};
+const q=new URLSearchParams(location.search).get('canal'),tem=(id)=>CANAIS_LISTA.some(c=>c.id===id);
+let quem=tem(q)?q:tem(ler('painel_canal'))?ler('painel_canal'):CANAIS_LISTA[0].id,D=null,pedido=0,achados=[];
+const nomeDe=(id)=>D.seguidos.find(s=>s.id===id)?.nome||'';
+
+async function api(corpo,alvo=quem){const r=await fetch('/api/google?acao=radar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha:ler(CH),canal:alvo,...corpo})});
+const j=await r.json().catch(()=>({}));if(r.status===401)$('login').hidden=false;if(!r.ok)throw Error(j.erro||'Não consegui carregar.');$('login').hidden=true;return j}
+const guardar=(c,d)=>gravar('radar_'+c,JSON.stringify({...d,lido:Date.now()}));
+
+function desenhar(){
+$('fil').innerHTML=CANAIS_LISTA.map(c=>`<button class="${c.id===quem?'on':''}" aria-pressed="${c.id===quem}" data-q="${c.id}"><img class="ico" src="${c.icone}" alt="">${esc(c.nome)}</button>`).join('');
+$('cad').hidden=!D;if(!D){$('tela').innerHTML='';return}
+const seg=D.seguidos;let h='';
+if(!seg.length)h=`<div class="bl"><h2>Nenhum canal cadastrado ainda</h2><p class="nota">Adicione canais do mesmo nicho. O app compara cada vídeo novo com o normal daquele canal e mostra aqui o que está bombando.</p></div>`;
+else{
+h+=`<div class="bl"><h2>Bombando agora</h2>${D.bombando.length?D.bombando.map(v=>`<div class="v"><a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><span class="vz ${v.subindo?'s':''}">${v.subindo?'subindo rápido':vz(v.vezes)+' o normal'}</span><b>${esc(v.titulo)}</b><small>${esc(nomeDe(v.canal))} · ${v.formato==='short'?'Short':'vídeo longo'}</small><small>${curto(v.views)} views ${ha(v.publicado)}. O normal lá é ${curto(v.normal)}.</small></span></a><button class="gua" data-g="${esc(v.id)}">Guardar como ideia</button></div>`).join(''):'<p class="nota">Nenhum vídeo dos últimos 14 dias passou muito do normal desses canais.</p>'}</div>`;
+h+=`<div class="bl"><h2>Assuntos que estão rendendo</h2>${D.temas.length?D.temas.map((t,i)=>`<details class="t"><summary><span><b>${esc(t.tema)}</b><small>${t.n} vídeos em ${t.canais===1?'1 canal':t.canais+' canais'}</small></span><em>${vz(t.vezes)} o normal</em></summary><div>${t.exemplos.map(e=>`<a href="https://youtu.be/${esc(e.id)}" target="_blank" rel="noopener">${esc(e.titulo)}<br><small>${esc(nomeDe(e.canal))} · ${curto(e.views)} views · ${vz(e.vezes)} o normal</small></a>`).join('')}<button class="gua" data-gt="${i}">Guardar como ideia</button></div></details>`).join(''):`<p class="nota">Ainda não apareceu um assunto repetido que renda acima do normal.${seg.length<5?' Com 5 canais ou mais fica mais fácil achar.':''}</p>`}</div>`;
+h+=`<div class="bl"><h2>Canais que você acompanha</h2>${seg.map(s=>`<div class="c"><img src="${esc(s.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>${esc(s.nome)}</b><small>${s.erro?'não consegui ler agora':curto(s.inscritos)+' inscritos'}</small></span><button data-tirar="${esc(s.id)}" aria-label="Tirar ${esc(s.nome)}">Tirar</button></div>`).join('')}</div>`}
+$('tela').innerHTML=h;
+const par=(PARECIDOS[quem]||[]).filter(a=>!seg.some(s=>(s.arroba||'').toLowerCase()===a.toLowerCase()));
+$('chips').innerHTML=`<button data-b="${esc(NICHO[quem]||'')}">🔎 Achar canais do nicho</button>`+par.map(a=>`<button data-b="${esc(a)}">${esc(a)}</button>`).join('');
+$('ach').innerHTML=achados.map(c=>{const ja=seg.some(s=>s.id===c.id);return`<div class="c"><img src="${esc(c.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer"><a href="https://www.youtube.com/channel/${esc(c.id)}" target="_blank" rel="noopener"><b>${esc(c.nome)}</b><small>${curto(c.inscritos)} inscritos</small></a><button class="${ja?'':'sim'}" data-seguir="${esc(c.id)}" ${ja?'disabled':''}>${ja?'Já está':'Adicionar'}</button></div>`}).join('')}
+
+function visto(){if(D)gravar('radar_visto_'+quem,JSON.stringify(D.bombando.map(v=>v.id)))}
+async function carrega(forcar){const c=quem,n=++pedido;D=lerJ('radar_'+c);desenhar();visto();
+if(!ler(CH)){$('login').hidden=false;return}
+$('msg').textContent=D?'Atualizando…':'Olhando os canais…';
+try{const d=await api({fazer:'ver',forcar:!!forcar},c);guardar(c,d);if(n!==pedido)return;D=d;desenhar();visto();$('msg').textContent=''}
+catch(e){if(n===pedido)$('msg').textContent=e.message}}
+
+async function buscar(t){const c=quem;if(!t.trim()){$('msgb').textContent='Escreva o link, o @ ou o nome do canal.';return}
+$('msgb').textContent='Buscando…';achados=[];desenhar();
+try{const r=await api({fazer:'buscar',texto:t},c);if(c!==quem)return;achados=r.achados;desenhar();$('msgb').textContent=achados.length?'':'Não achei esse canal. Tente colar o link dele.'}catch(e){$('msgb').textContent=e.message}}
+
+async function mudar(b,corpo,alvo){const c=quem;b.disabled=true;$(alvo).textContent=corpo.fazer==='seguir'?'Adicionando e lendo os vídeos dele…':'Tirando…';
+try{const d=await api(corpo,c);guardar(c,d);if(c!==quem)return;D=d;desenhar();visto();$(alvo).textContent=corpo.fazer==='seguir'?'Canal adicionado.':''}catch(e){b.disabled=false;$(alvo).textContent=e.message}}
+
+async function guardarIdeia(b,texto,fonte){const c=quem;b.disabled=true;b.textContent='Guardando…';
+try{const r=await fetch('/api/config?canal='+c,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:'sugestao',acao:'adicionar',senha:ler(CH),texto:texto.replace(/[\r\n|]+/g,' ').slice(0,300),fonte})});
+const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.erro||'Não consegui guardar.');b.textContent=ROBO.includes(c)?'✓ Guardada. O robô usa no próximo vídeo':'✓ Guardada em Sugestões'}
+catch(e){b.disabled=false;b.textContent=e.message+' Tocar de novo'}}
+const PEDIDO='Fazer com ângulo e título próprios, sem copiar.';
+
+document.addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(b.id==='atu')carrega(true);
+else if(d.q){quem=d.q;gravar('painel_canal',quem);history.replaceState(null,'','?canal='+quem);achados=[];$('msgb').textContent='';$('txt').value='';carrega();document.querySelector('#fil .on').scrollIntoView({inline:'center',block:'nearest'})}
+else if(d.b)buscar(d.b);
+else if(d.seguir)mudar(b,{fazer:'seguir',id:d.seguir},'msgb');
+else if(d.tirar){if(confirm('Tirar este canal da lista?'))mudar(b,{fazer:'tirar',id:d.tirar},'msg')}
+else if(d.g){const v=D.bombando.find(x=>x.id===d.g);guardarIdeia(b,`Tema em alta no nicho: "${v.titulo}" (${nomeDe(v.canal)}). ${PEDIDO}`,'https://youtu.be/'+v.id)}
+else if(d.gt){const t=D.temas[+d.gt];guardarIdeia(b,`Assunto em alta no nicho: ${t.tema} (${t.n} vídeos, ${vz(t.vezes)} o normal). ${PEDIDO}`,'https://youtu.be/'+t.exemplos[0].id)}});
+$('login').onsubmit=(e)=>{e.preventDefault();gravar(CH,$('senha').value);carrega()};
+$('fb').onsubmit=(e)=>{e.preventDefault();buscar($('txt').value)};
+gravar('painel_canal',quem);
+carrega();document.querySelector('#fil .on').scrollIntoView({inline:'center',block:'nearest'});
+</script>
+<script src="/nav.js?v=2"></script>
+</body></html>

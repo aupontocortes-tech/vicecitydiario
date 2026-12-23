@@ -7,6 +7,7 @@
 import crypto from 'crypto';
 import { OWNER } from './canais.js';
 import { headersGithub, senhaCorreta } from './config.js';
+import { pontuar, bombando, temas } from '../lib/radar.js';
 
 const REPO = 'vicecitydiario';
 const REDIRECT = 'https://vicecitydiario-5aof.vercel.app/api/google-callback';
@@ -169,14 +170,15 @@ async function detalhes(base, tk, channelId) {
  */
 const RAMO_HORAS = 'dados-horas', DIAS_HORAS = 35, BURACO_MAX = 180;
 
-async function lerHoras(ghToken) {
-  const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/horas.json?ref=${RAMO_HORAS}`, { headers: headersGithub(ghToken) });
+/** Arquivo de dados num branch só dele (um commit, sem histórico e sem deploy). */
+async function lerDados(ramo, arquivo, ghToken) {
+  const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${arquivo}?ref=${ramo}`, { headers: headersGithub(ghToken) });
   if (r.status === 404) return {};
   if (!r.ok) throw new Error('GitHub ' + r.status); // nunca tratar falha como arquivo vazio: apagaria o histórico
   return JSON.parse(Buffer.from((await r.json()).content, 'base64').toString('utf8'));
 }
 
-async function gravarHoras(dados, ghToken) {
+async function gravarDados(ramo, arquivo, dados, ghToken) {
   const api = `https://api.github.com/repos/${OWNER}/${REPO}/git`;
   const manda = async (rota, method, body) => {
     const r = await fetch(api + rota, { method, headers: headersGithub(ghToken, { 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
@@ -185,14 +187,17 @@ async function gravarHoras(dados, ghToken) {
   };
   const semDeploy = JSON.stringify({ git: { deploymentEnabled: false } });
   const arq = (path, content) => ({ path, mode: '100644', type: 'blob', content });
-  const tree = await manda('/trees', 'POST', { tree: [arq('horas.json', JSON.stringify(dados)), arq('vercel.json', semDeploy), arq('painel/vercel.json', semDeploy)] });
-  const commit = await manda('/commits', 'POST', { message: 'Views por hora', tree: tree.sha, parents: [] });
-  try { await manda(`/refs/heads/${RAMO_HORAS}`, 'PATCH', { sha: commit.sha, force: true }); }
+  const tree = await manda('/trees', 'POST', { tree: [arq(arquivo, JSON.stringify(dados)), arq('vercel.json', semDeploy), arq('painel/vercel.json', semDeploy)] });
+  const commit = await manda('/commits', 'POST', { message: `Dados: ${arquivo}`, tree: tree.sha, parents: [] });
+  try { await manda(`/refs/heads/${ramo}`, 'PATCH', { sha: commit.sha, force: true }); }
   catch (e) {
     if (e.status !== 422 && e.status !== 404) throw e;
-    await manda('/refs', 'POST', { ref: `refs/heads/${RAMO_HORAS}`, sha: commit.sha });
+    await manda('/refs', 'POST', { ref: `refs/heads/${ramo}`, sha: commit.sha });
   }
 }
+
+const lerHoras = (gh) => lerDados(RAMO_HORAS, 'horas.json', gh);
+const gravarHoras = (dados, gh) => gravarDados(RAMO_HORAS, 'horas.json', dados, gh);
 
 /** Views de agora dos 200 vídeos públicos mais novos: { id: [views, publicado] } */
 async function viewsAgora(tk, channelId) {
@@ -259,6 +264,104 @@ async function coletarHoras(res) {
   } catch (e) { console.error('[horas]', e); return res.status(500).json({ ok: false }); }
 }
 
+/**
+ * Tela "Em alta": canais do nicho que o Thiago acompanha, por canal dele.
+ * POST /api/google?acao=radar { senha, canal, fazer: 'ver' | 'buscar' | 'seguir' | 'tirar', texto?, id?, forcar? }
+ * Guardado em radar.json (branch dados-radar): { ms: { seguidos: [...], em, bombando, temas } }
+ * Cota da API do YouTube (10 mil por dia): ver gasta ~2 por canal seguido; buscar por nome gasta ~100.
+ */
+const RAMO_RADAR = 'dados-radar', MAX_SEGUIDOS = 20, VALE_RADAR = 60 * 60000;
+const YT = 'https://www.googleapis.com/youtube/v3';
+const falha = (codigo, msg) => Object.assign(new Error(msg), { codigo });
+
+/** Dado público: serve a chave de qualquer canal conectado, começando pelo escolhido. */
+async function qualquerAcesso(canal, gh) {
+  for (const id of [canal, ...Object.keys(CANAIS).filter((c) => c !== canal)]) {
+    const a = await acessoDe(id, gh).catch(() => null);
+    if (a) return a.tk;
+  }
+  throw falha(503, 'Nenhum canal seu está ligado ao Google. Ligue um na tela Análise.');
+}
+
+const cartaoCanal = (c) => ({ id: c.id, nome: c.snippet.title, arroba: c.snippet.customUrl || '', foto: c.snippet.thumbnails?.default?.url || '',
+  inscritos: c.statistics?.hiddenSubscriberCount ? null : Number(c.statistics?.subscriberCount || 0) });
+
+/** Aceita @arroba, link do canal, link de vídeo ou nome. Devolve opções para ele escolher. */
+async function buscarCanais(texto, tk) {
+  const t = String(texto || '').trim().slice(0, 200);
+  if (!t) throw falha(400, 'Escreva o nome, o @ ou o link do canal.');
+  const canais = async (q) => ((await J_(`${YT}/channels?part=snippet,statistics&${q}`, tk)).items || []).map(cartaoCanal);
+  const id = /(?:channel\/|^)(UC[\w-]{22})/.exec(t)?.[1];
+  if (id) return canais(`id=${id}`);
+  const video = /(?:youtu\.be\/|[?&]v=|shorts\/|live\/)([\w-]{11})/.exec(t)?.[1];
+  if (video) {
+    const v = await J_(`${YT}/videos?part=snippet&id=${video}`, tk);
+    return v.items?.[0] ? canais(`id=${v.items[0].snippet.channelId}`) : [];
+  }
+  const arroba = /(?:^|youtube\.com\/)@([^\s/?#]+)/.exec(t)?.[1];
+  if (arroba) { let a = arroba; try { a = decodeURIComponent(arroba); } catch {} return canais(`forHandle=${encodeURIComponent(a)}`); }
+  const s = await J_(`${YT}/search?part=snippet&type=channel&maxResults=8&q=${encodeURIComponent(t)}`, tk);
+  const ids = (s.items || []).map((i) => i.id.channelId).filter(Boolean);
+  if (!ids.length) return [];
+  const achados = await canais(`id=${ids.join(',')}`);
+  return ids.map((i) => achados.find((c) => c.id === i)).filter(Boolean);
+}
+
+async function videosDoCanal(id, tk) {
+  const p = await J_(`${YT}/playlistItems?part=contentDetails&playlistId=UU${id.slice(2)}&maxResults=50`, tk);
+  const ids = (p.items || []).map((i) => i.contentDetails.videoId);
+  if (!ids.length) return [];
+  const v = await J_(`${YT}/videos?part=snippet,contentDetails,statistics&id=${ids.join(',')}`, tk);
+  return (v.items || []).map((x) => ({ id: x.id, titulo: x.snippet.title, canal: id, publicado: x.snippet.publishedAt,
+    dur: segundos_(x.contentDetails.duration), views: Number(x.statistics?.viewCount || 0) })).filter((x) => x.dur > 0); // 0 = live ou estreia que ainda não aconteceu
+}
+
+async function medirRadar(meu, tk) {
+  const todos = [];
+  const [cartoes] = await Promise.all([
+    J_(`${YT}/channels?part=snippet,statistics&maxResults=50&id=${meu.seguidos.map((s) => s.id).join(',')}`, tk).then((j) => (j.items || []).map(cartaoCanal)),
+    ...meu.seguidos.map(async (s) => {
+      delete s.erro;
+      try { todos.push(...await videosDoCanal(s.id, tk)); } catch (e) { s.erro = true; console.error('[radar]', s.id, e.message); }
+    }),
+  ]);
+  if (meu.seguidos.length && meu.seguidos.every((s) => s.erro)) throw falha(502, 'O YouTube não respondeu agora. Tente de novo mais tarde.');
+  meu.seguidos = meu.seguidos.map((s) => ({ ...s, ...cartoes.find((c) => c.id === s.id) }));
+  const p = pontuar(todos);
+  return { ...meu, em: Date.now(), bombando: bombando(p), temas: temas(p) };
+}
+
+async function radar(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ erro: 'Use POST' });
+  let b; try { b = await lerBody(req); } catch { return res.status(400).json({ erro: 'JSON inválido' }); }
+  if (!senhaCorreta(b.senha, process.env.SENHA_PAINEL)) return res.status(401).json({ erro: 'Senha errada' });
+  if (!CANAIS[b.canal]) return res.status(400).json({ erro: 'Canal inválido' });
+  const gh = process.env.GITHUB_TOKEN;
+  try {
+    if (b.fazer === 'buscar') return res.status(200).json({ achados: await buscarCanais(b.texto, await qualquerAcesso(b.canal, gh)) });
+    const dados = await lerDados(RAMO_RADAR, 'radar.json', gh);
+    let meu = dados[b.canal] || { seguidos: [] }, mudou = false;
+    if (b.fazer === 'seguir') {
+      if (!/^UC[\w-]{22}$/.test(b.id || '')) throw falha(400, 'Canal inválido');
+      if (!meu.seguidos.some((s) => s.id === b.id)) {
+        if (meu.seguidos.length >= MAX_SEGUIDOS) throw falha(400, `O limite é ${MAX_SEGUIDOS} canais. Tire um antes.`);
+        meu.seguidos.push({ id: b.id, nome: 'Canal' }); mudou = true;
+      }
+    } else if (b.fazer === 'tirar') { meu.seguidos = meu.seguidos.filter((s) => s.id !== b.id); mudou = true; }
+    else if (b.fazer !== 'ver') throw falha(400, 'Ação inválida');
+    const velho = Date.now() - (meu.em || 0) > (b.forcar ? 5 * 60000 : VALE_RADAR);
+    if (!meu.seguidos.length) meu = { seguidos: [] };
+    else if (mudou || velho) { meu = await medirRadar(meu, await qualquerAcesso(b.canal, gh)); mudou = true; }
+    if (mudou) { dados[b.canal] = meu; await gravarDados(RAMO_RADAR, 'radar.json', dados, gh); }
+    return res.status(200).json({ bombando: [], temas: [], ...meu });
+  } catch (e) {
+    console.error('[radar]', e);
+    const cota = /quota/i.test(e.message);
+    return res.status(e.codigo || (cota ? 429 : 502)).json({ erro: e.codigo ? e.message : cota ? 'O limite diário do YouTube acabou. Volta amanhã.' : 'Não consegui falar com o YouTube. Tente de novo.' });
+  }
+}
+
 async function metricas(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
@@ -305,6 +408,7 @@ async function metricas(req, res) {
 export default async function handler(req, res) {
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
   if (q.acao === 'callback' || q.state) return callback(req, res);
+  if (q.acao === 'radar') return radar(req, res);
   if (q.acao === 'horas') return coletarHoras(res);
   if (q.acao === 'metricas') return metricas(req, res);
   return login(req, res);

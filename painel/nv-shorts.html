@@ -10,7 +10,7 @@ header h1{font-size:1.1rem;margin:0;flex:1}header a{color:var(--az);text-decorat
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:8px 0}
 button{background:#1a2750;color:var(--tx);border:0;border-radius:10px;padding:9px 14px;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer}
 .row{display:flex;gap:8px}.row>*{flex:1}.n{background:#ffd400;color:#000;border-radius:10px;padding:1px 9px;font-weight:700}
-</style><link rel="stylesheet" href="/app.css?v=1">
+</style><link rel="stylesheet" href="/app.css?v=2">
 </head><body>
 <header><img src="/icon-nv.jpg" alt=""><h1>Shorts · Nunca Visto</h1></header>
 <div class="card"><b>🖐 Para você publicar</b><br><small style="color:var(--sf)">Não saem sozinhos. Toque em Publicar agora quando quiser.</small></div>
@@ -26,5 +26,5 @@ async function pub(id){if(confirm('Publicar este Short no Nunca Visto agora?')){
 async function carregar(){try{const r=await fetch('/api/producao');const j=await r.json();const L=(j.shortsNV||[]).slice().sort((a,b)=>(a.estado==='publicado')-(b.estado==='publicado')||(a.estado==='publicado'?b.ordem-a.ordem:a.ordem-b.ordem));
  document.getElementById('app').innerHTML=L.map(s=>`<div class="card"><div>${s.estado==='publicado'?'✅':'🖐'} <span class="n">Nº ${s.ordem}</span> <b>${esc(String(s.titulo).replace(/ #.*$/,''))}</b></div><div style="margin-top:6px"><img src="/prev/nv_${s.id}.jpg" style="height:90px;border-radius:6px;vertical-align:middle"> <a href="/prev/nv_${s.id}.jpg" download="capa-${s.id}.jpg" style="color:var(--az);margin-left:8px">⬇ Baixar capa</a></div>`+(s.estado==='publicado'?`<div style="margin-top:6px"><a href="${esc(s.link)}" style="color:var(--az)">Ver no YouTube</a></div>`:`<div class="row" style="margin-top:6px"><button onclick="ver('${s.id}',this)">▶ Ver vídeo</button><button onclick="pub('${s.id}')">Publicar agora</button></div><div id="v${s.id}"></div>`)+`</div>`).join('')||'<div class="card">Nenhum Short por aqui ainda.</div>'}catch(e){document.getElementById('app').innerHTML='<div class="card">Falhou ao carregar. Puxe para atualizar.</div>'}}
 carregar();
-</script><script src="/nav.js?v=1"></script>
+</script><script src="/nav.js?v=2"></script>
 </body></html>
