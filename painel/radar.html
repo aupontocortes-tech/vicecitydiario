@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.json" />
 <link rel="icon" href="/app-icon-192.png" type="image/png" />
 <title>Em alta no nicho</title>
-<link rel="stylesheet" href="/app.css?v=2">
+<link rel="stylesheet" href="/app.css?v=3">
 <style>
 :root{--bg:#0c0d0f;--card:#17191d;--card2:#202329;--laranja:#ff8a1f;--amarelo:#ffd21f;--txt:#f4f5f7;--suave:#a4a9b2;--linha:#2b2e35}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -43,13 +43,23 @@ h1{font-size:1.3rem;font-weight:800;letter-spacing:-.01em}
 .c button{min-height:44px;padding:0 13px;border-radius:12px;background:var(--card2);font-size:.86rem;font-weight:700}.c .sim{background:var(--laranja);color:#17110a}
 .ent{display:flex;gap:8px;margin-top:8px}.ent input{flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid var(--linha);background:var(--bg);color:var(--txt);padding:0 12px;font:inherit}.ent button{min-height:46px;padding:0 16px;border-radius:12px;background:var(--laranja);color:#17110a;font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{min-height:42px;padding:0 13px;border-radius:12px;background:var(--card2);font-size:.86rem;font-weight:700}
+.abas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border-radius:14px;padding:4px;margin-bottom:8px}
+.abas button{min-height:46px;border-radius:11px;font-size:.88rem;font-weight:700;color:var(--suave)}.abas .on{background:var(--laranja);color:#17110a}
+.como summary{font-weight:700;font-size:.92rem;min-height:28px;cursor:pointer;color:var(--suave)}.como ol{margin:8px 0 4px;padding-left:20px;font-size:.92rem;line-height:1.45}.como li{margin-bottom:6px}
+.ex{color:var(--suave);font-size:.86rem;margin-bottom:6px}
 button:disabled{opacity:.55;cursor:default}
 </style>
 </head>
 <body><div class="w">
-<div class="topo"><h1>Em alta no nicho</h1><button id="atu">Atualizar</button></div>
+<div class="topo"><h1>Em alta</h1><button id="atu">Atualizar</button></div>
 <div class="fil" id="fil" role="group" aria-label="Seu canal"></div>
 <form class="bl" id="login" hidden><h2>Senha do painel</h2><div class="ent"><input type="password" id="senha" aria-label="Senha do painel" autocomplete="current-password"><button>Entrar</button></div></form>
+<details class="bl como" id="como"><summary>Como funciona</summary><ol>
+<li><b>Canais:</b> você cadastra canais do mesmo assunto que o seu.</li>
+<li><b>Bombando:</b> o app mostra os vídeos novos deles que fizeram muito mais views do que o costume.</li>
+<li><b>Assuntos:</b> mostra o tema que se repete e rende bem.</li>
+<li>Gostou de um? Toque no botão embaixo dele e o tema vai para o seu canal.</li></ol></details>
+<div class="abas" id="abas" role="group" aria-label="O que mostrar" hidden></div>
 <p id="msg" role="status"></p>
 <div id="tela"></div>
 <section class="bl" id="cad" hidden>
@@ -74,7 +84,7 @@ const curto=(n)=>n==null?'—':n<10000?Number(n).toLocaleString('pt-BR'):Intl.Nu
 const vz=(x)=>x.toLocaleString('pt-BR',{maximumFractionDigits:1})+'x';
 const ha=(d)=>{const h=Math.max(0,(Date.now()-Date.parse(d))/36e5);return h<1?'agora há pouco':h<24?`há ${Math.floor(h)} h`:Math.floor(h/24)===1?'há 1 dia':`há ${Math.floor(h/24)} dias`};
 const q=new URLSearchParams(location.search).get('canal'),tem=(id)=>CANAIS_LISTA.some(c=>c.id===id);
-let quem=tem(q)?q:tem(ler('painel_canal'))?ler('painel_canal'):CANAIS_LISTA[0].id,D=null,pedido=0,achados=[];
+let quem=tem(q)?q:tem(ler('painel_canal'))?ler('painel_canal'):CANAIS_LISTA[0].id,D=null,pedido=0,achados=[],aba='bomb';
 const nomeDe=(id)=>D.seguidos.find(s=>s.id===id)?.nome||'';
 
 async function api(corpo,alvo=quem){const r=await fetch('/api/google?acao=radar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha:ler(CH),canal:alvo,...corpo})});
@@ -83,13 +93,14 @@ const guardar=(c,d)=>gravar('radar_'+c,JSON.stringify({...d,lido:Date.now()}));
 
 function desenhar(){
 $('fil').innerHTML=CANAIS_LISTA.map(c=>`<button class="${c.id===quem?'on':''}" aria-pressed="${c.id===quem}" data-q="${c.id}"><img class="ico" src="${c.icone}" alt="">${esc(c.nome)}</button>`).join('');
-$('cad').hidden=!D;if(!D){$('tela').innerHTML='';return}
+$('abas').hidden=$('cad').hidden=!D;if(!D){$('tela').innerHTML='';return}
+if(!D.seguidos.length)aba='canais';$('cad').hidden=aba!=='canais';
+$('abas').innerHTML=[['bomb','Bombando',D.bombando.length],['temas','Assuntos',D.temas.length],['canais','Canais',D.seguidos.length]].map(([k,n,x])=>`<button data-aba="${k}" class="${aba===k?'on':''}" aria-pressed="${aba===k}">${n} (${x})</button>`).join('');
 const seg=D.seguidos;let h='';
-if(!seg.length)h=`<div class="bl"><h2>Nenhum canal cadastrado ainda</h2><p class="nota">Adicione canais do mesmo nicho. O app compara cada vídeo novo com o normal daquele canal e mostra aqui o que está bombando.</p></div>`;
-else{
-h+=`<div class="bl"><h2>Bombando agora</h2>${D.bombando.length?D.bombando.map(v=>`<div class="v"><a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><span class="vz ${v.subindo?'s':''}">${v.subindo?'subindo rápido':vz(v.vezes)+' o normal'}</span><b>${esc(v.titulo)}</b><small>${esc(nomeDe(v.canal))} · ${v.formato==='short'?'Short':'vídeo longo'}</small><small>${curto(v.views)} views ${ha(v.publicado)}. O normal lá é ${curto(v.normal)}.</small></span></a><button class="gua" data-g="${esc(v.id)}">Guardar como ideia</button></div>`).join(''):'<p class="nota">Nenhum vídeo dos últimos 14 dias passou muito do normal desses canais.</p>'}</div>`;
-h+=`<div class="bl"><h2>Assuntos que estão rendendo</h2>${D.temas.length?D.temas.map((t,i)=>`<details class="t"><summary><span><b>${esc(t.tema)}</b><small>${t.n} vídeos em ${t.canais===1?'1 canal':t.canais+' canais'}</small></span><em>${vz(t.vezes)} o normal</em></summary><div>${t.exemplos.map(e=>`<a href="https://youtu.be/${esc(e.id)}" target="_blank" rel="noopener">${esc(e.titulo)}<br><small>${esc(nomeDe(e.canal))} · ${curto(e.views)} views · ${vz(e.vezes)} o normal</small></a>`).join('')}<button class="gua" data-gt="${i}">Guardar como ideia</button></div></details>`).join(''):`<p class="nota">Ainda não apareceu um assunto repetido que renda acima do normal.${seg.length<5?' Com 5 canais ou mais fica mais fácil achar.':''}</p>`}</div>`;
-h+=`<div class="bl"><h2>Canais que você acompanha</h2>${seg.map(s=>`<div class="c"><img src="${esc(s.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>${esc(s.nome)}</b><small>${s.erro?'não consegui ler agora':curto(s.inscritos)+' inscritos'}</small></span><button data-tirar="${esc(s.id)}" aria-label="Tirar ${esc(s.nome)}">Tirar</button></div>`).join('')}</div>`}
+const acao=ROBO.includes(quem)?'Fazer vídeo com esse tema':'Guardar nas Sugestões';
+if(aba==='bomb')h=`<div class="bl"><h2>Vídeos que passaram do normal</h2>${D.bombando.length?'<p class="ex">Dos últimos 14 dias. Toque no vídeo para assistir.</p>'+D.bombando.map(v=>`<div class="v"><a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><span class="vz ${v.subindo?'s':''}">${v.subindo?'subindo rápido':vz(v.vezes)+' o normal do canal'}</span><b>${esc(v.titulo)}</b><small>${esc(nomeDe(v.canal))} · ${v.formato==='short'?'Short':'vídeo longo'}</small><small>${curto(v.views)} views. O costume lá é ${curto(v.normal)}.</small><small>Postado ${ha(v.publicado)}</small></span></a><button class="gua" data-g="${esc(v.id)}">${acao}</button></div>`).join(''):'<p class="nota">Nenhum vídeo dos últimos 14 dias passou muito do normal desses canais.</p>'}</div>`;
+if(aba==='temas')h=`<div class="bl"><h2>Assuntos que estão rendendo</h2>${D.temas.length?'<p class="ex">Toque num assunto para ver os vídeos.</p>'+D.temas.map((t,i)=>`<details class="t"><summary><span><b>${esc(t.tema)}</b><small>${t.n} vídeos em ${t.canais===1?'1 canal':t.canais+' canais'}</small></span><em>${vz(t.vezes)} o normal</em></summary><div>${t.exemplos.map(e=>`<a href="https://youtu.be/${esc(e.id)}" target="_blank" rel="noopener">${esc(e.titulo)}<br><small>${esc(nomeDe(e.canal))} · ${curto(e.views)} views · ${vz(e.vezes)} o normal</small></a>`).join('')}<button class="gua" data-gt="${i}">${acao}</button></div></details>`).join(''):`<p class="nota">Ainda não apareceu um assunto repetido que renda acima do normal.${seg.length<5?' Com 5 canais ou mais fica mais fácil achar.':''}</p>`}</div>`;
+if(aba==='canais')h=`<div class="bl"><h2>Canais que você acompanha</h2>${seg.length?'':'<p class="nota">Nenhum ainda. Adicione o primeiro aqui embaixo.</p>'}${seg.map(s=>`<div class="c"><img src="${esc(s.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>${esc(s.nome)}</b><small>${s.erro?'não consegui ler agora':curto(s.inscritos)+' inscritos'}</small></span><button data-tirar="${esc(s.id)}" aria-label="Tirar ${esc(s.nome)}">Tirar</button></div>`).join('')}</div>`;
 $('tela').innerHTML=h;
 const par=(PARECIDOS[quem]||[]).filter(a=>!seg.some(s=>(s.arroba||'').toLowerCase()===a.toLowerCase()));
 $('chips').innerHTML=`<button data-b="${esc(NICHO[quem]||'')}">🔎 Achar canais do nicho</button>`+par.map(a=>`<button data-b="${esc(a)}">${esc(a)}</button>`).join('');
@@ -107,17 +118,18 @@ $('msgb').textContent='Buscando…';achados=[];desenhar();
 try{const r=await api({fazer:'buscar',texto:t},c);if(c!==quem)return;achados=r.achados;desenhar();$('msgb').textContent=achados.length?'':'Não achei esse canal. Tente colar o link dele.'}catch(e){$('msgb').textContent=e.message}}
 
 async function mudar(b,corpo,alvo){const c=quem;b.disabled=true;$(alvo).textContent=corpo.fazer==='seguir'?'Adicionando e lendo os vídeos dele…':'Tirando…';
-try{const d=await api(corpo,c);guardar(c,d);if(c!==quem)return;D=d;desenhar();visto();$(alvo).textContent=corpo.fazer==='seguir'?'Canal adicionado.':''}catch(e){b.disabled=false;$(alvo).textContent=e.message}}
+try{const d=await api(corpo,c);guardar(c,d);if(c!==quem)return;D=d;desenhar();visto();$(alvo).textContent=corpo.fazer==='seguir'?'Canal adicionado. Veja as abas lá em cima.':''}catch(e){b.disabled=false;$(alvo).textContent=e.message}}
 
-async function guardarIdeia(b,texto,fonte){const c=quem;b.disabled=true;b.textContent='Guardando…';
+async function guardarIdeia(b,texto,fonte){const c=quem;if(ROBO.includes(c)&&!confirm('O robô vai fazer o próximo vídeo sobre esse tema. Pode mandar?'))return;b.disabled=true;b.textContent='Guardando…';
 try{const r=await fetch('/api/config?canal='+c,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:'sugestao',acao:'adicionar',senha:ler(CH),texto:texto.replace(/[\r\n|]+/g,' ').slice(0,300),fonte})});
-const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.erro||'Não consegui guardar.');b.textContent=ROBO.includes(c)?'✓ Guardada. O robô usa no próximo vídeo':'✓ Guardada em Sugestões'}
+const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.erro||'Não consegui guardar.');b.textContent=ROBO.includes(c)?'✓ O robô vai usar no próximo vídeo':'✓ Guardado em Sugestões'}
 catch(e){b.disabled=false;b.textContent=e.message+' Tocar de novo'}}
 const PEDIDO='Fazer com ângulo e título próprios, sem copiar.';
 
 document.addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 if(b.id==='atu')carrega(true);
-else if(d.q){quem=d.q;gravar('painel_canal',quem);history.replaceState(null,'','?canal='+quem);achados=[];$('msgb').textContent='';$('txt').value='';carrega();document.querySelector('#fil .on').scrollIntoView({inline:'center',block:'nearest'})}
+else if(d.aba){aba=d.aba;desenhar();scrollTo(0,0)}
+else if(d.q){quem=d.q;aba='bomb';gravar('painel_canal',quem);history.replaceState(null,'','?canal='+quem);achados=[];$('msgb').textContent='';$('txt').value='';carrega();document.querySelector('#fil .on').scrollIntoView({inline:'center',block:'nearest'})}
 else if(d.b)buscar(d.b);
 else if(d.seguir)mudar(b,{fazer:'seguir',id:d.seguir},'msgb');
 else if(d.tirar){if(confirm('Tirar este canal da lista?'))mudar(b,{fazer:'tirar',id:d.tirar},'msg')}
@@ -126,7 +138,8 @@ else if(d.gt){const t=D.temas[+d.gt];guardarIdeia(b,`Assunto em alta no nicho: $
 $('login').onsubmit=(e)=>{e.preventDefault();gravar(CH,$('senha').value);carrega()};
 $('fb').onsubmit=(e)=>{e.preventDefault();buscar($('txt').value)};
 gravar('painel_canal',quem);
+if(!ler('radar_como')){$('como').open=true;gravar('radar_como','1')}
 carrega();document.querySelector('#fil .on').scrollIntoView({inline:'center',block:'nearest'});
 </script>
-<script src="/nav.js?v=2"></script>
+<script src="/nav.js?v=3"></script>
 </body></html>

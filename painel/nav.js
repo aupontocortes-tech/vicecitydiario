@@ -26,25 +26,28 @@
   const ic = {
     inicio: '<path d="M3 11 12 4l9 7M5 10v10h14V10"/>', shorts: '<rect x="6" y="3" width="12" height="18" rx="3"/><path d="m10.500 9 4 3-4 3z"/>',
     producao: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 11 5-3v8l-5-3"/>', ideia: '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.700-1 1.300-1 2H9c0-.7-.3-1.300-1-2z"/>',
-    roteiros: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', analise: '<path d="M5 20v-7M12 20V5M19 20v-10"/>', mais: '<path d="M4 7h16M4 12h16M4 17h16"/>' };
+    alta: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 0 2 1 3 2 3 1.500-2 2-5.500 2-9.500z"/>', roteiros: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', analise: '<path d="M5 20v-7M12 20V5M19 20v-10"/>', mais: '<path d="M4 7h16M4 12h16M4 17h16"/>' };
   const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ic[n]}</svg>`;
   const barra = document.createElement('nav'); barra.className = 'barra'; barra.setAttribute('aria-label', 'Menu');
   const folha = document.createElement('div'); folha.className = 'folha'; folha.hidden = true;
   const painel = document.createElement('div'); painel.className = 'painel-an';
   document.body.append(painel, folha, barra);
 
+  const lerJ = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  /* quantos vídeos em alta no nicho ele ainda não viu */
+  const novos = (c) => { const d = lerJ('radar_' + c), v = lerJ('radar_visto_' + c) || []; return d ? d.bombando.filter((x) => !v.includes(x.id)).length : 0; };
   let aberta = pag === 'canais';
   function desenhar() {
     const c = canal(), q = '?canal=' + c;
     const seg = c === 'ms' ? ['producao', '/producao.html', 'producao', 'Produção'] : c === 'nv' ? ['nv-shorts', '/nv-shorts.html', 'shorts', 'Shorts'] : ['sugestoes', '/sugestoes.html' + q, 'ideia', 'Sugestões'];
-    const it = [['index', '/' + q, 'inicio', 'Início'], seg, ['roteiros', '/roteiros.html' + q, 'roteiros', 'Roteiros']];
+    const it = [['index', '/' + q, 'inicio', 'Início'], seg, ['roteiros', '/roteiros.html' + q, 'roteiros', 'Roteiros'], ['radar', '/radar.html' + q, 'alta', 'Em alta']];
     const nabarra = it.some((i) => i[0] === pag), mais = !folha.hidden;
-    barra.innerHTML = it.map((i) => `<a href="${i[1]}" class="${!aberta && !mais && i[0] === pag ? 'on' : ''}">${svg(i[2])}${i[3]}</a>`).join('')
+    barra.innerHTML = it.map((i) => `<a href="${i[1]}" class="${!aberta && !mais && i[0] === pag ? 'on' : ''}">${svg(i[2])}${i[3]}${i[0] === 'radar' && pag !== 'radar' && novos(c) ? '<i class="bola" aria-label="tem novidade"></i>' : ''}</a>`).join('')
       + `<button data-b="analise" class="${aberta && !mais ? 'on' : ''}">${svg('analise')}Análise</button><button data-b="mais" class="${mais || (!nabarra && !aberta) ? 'on' : ''}" aria-expanded="${mais}">${svg('mais')}Mais</button>`;
   }
   function abrirMais() {
     const c = canal(), q = '?canal=' + c;
-    folha.innerHTML = '<div>' + `<a href="/radar.html${q}">🔥 Em alta no nicho</a>` + (c === 'ms' || c === 'nv' ? `<a href="/sugestoes.html${q}">💡 Sugestões de vídeo</a>` : '')
+    folha.innerHTML = '<div>' + (c === 'ms' || c === 'nv' ? `<a href="/sugestoes.html${q}">💡 Sugestões de vídeo</a>` : '')
       + `<a href="/longos.html${q}" data-longos hidden>🎞️ Vídeos longos</a>` + (c === 'vf' ? '' : `<a href="/tiktok.html${q}">🎵 TikTok</a>`)
       + '<a href="/?instalar=1">📲 Baixar no celular</a></div>';
     folha.hidden = false; desenhar();
@@ -77,20 +80,19 @@
   if (pag !== 'index') return;
   const sel = document.getElementById('seletor-canal'); if (!sel) return;
   const av = document.createElement('a'); av.className = 'alta'; sel.after(av);
-  const ler = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const pinta = (c) => {
-    const d = ler('radar_' + c), vistos = ler('radar_visto_' + c) || [], n = d ? d.bombando.filter((v) => !vistos.includes(v.id)).length : 0;
+    const n = novos(c);
     av.href = '/radar.html?canal=' + c; av.classList.toggle('novo', n > 0);
     av.innerHTML = `<span>🔥</span><b>${n ? (n === 1 ? '1 vídeo novo bombando' : n + ' vídeos novos bombando') + ' no nicho' : 'Em alta no nicho'}</b><i>›</i>`;
   };
   async function avisar() {
     const c = canal(); pinta(c);
     let senha = ''; try { senha = localStorage.getItem('vcd_painel_senha') || ''; } catch {}
-    const d = ler('radar_' + c); if (!senha || (d && Date.now() - d.lido < 60 * 60000)) return;
+    const d = lerJ('radar_' + c); if (!senha || (d && Date.now() - d.lido < 60 * 60000)) return;
     try {
       const r = await fetch('/api/google?acao=radar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha, canal: c, fazer: 'ver' }) });
       if (!r.ok) return; localStorage.setItem('radar_' + c, JSON.stringify({ ...(await r.json()), lido: Date.now() }));
-      if (canal() === c) pinta(c);
+      if (canal() === c) { pinta(c); desenhar(); }
     } catch {}
   }
   avisar(); sel.addEventListener('click', () => setTimeout(avisar, 0));

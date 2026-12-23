@@ -7,7 +7,7 @@
 import crypto from 'crypto';
 import { OWNER } from './canais.js';
 import { headersGithub, senhaCorreta } from './config.js';
-import { pontuar, bombando, temas } from '../lib/radar.js';
+import { pontuar, bombando, temas, VERSAO } from '../lib/radar.js';
 
 const REPO = 'vicecitydiario';
 const REDIRECT = 'https://vicecitydiario-5aof.vercel.app/api/google-callback';
@@ -328,7 +328,7 @@ async function medirRadar(meu, tk) {
   if (meu.seguidos.length && meu.seguidos.every((s) => s.erro)) throw falha(502, 'O YouTube não respondeu agora. Tente de novo mais tarde.');
   meu.seguidos = meu.seguidos.map((s) => ({ ...s, ...cartoes.find((c) => c.id === s.id) }));
   const p = pontuar(todos);
-  return { ...meu, em: Date.now(), bombando: bombando(p), temas: temas(p) };
+  return { ...meu, em: Date.now(), versao: VERSAO, bombando: bombando(p), temas: temas(p) };
 }
 
 async function radar(req, res) {
@@ -350,7 +350,7 @@ async function radar(req, res) {
       }
     } else if (b.fazer === 'tirar') { meu.seguidos = meu.seguidos.filter((s) => s.id !== b.id); mudou = true; }
     else if (b.fazer !== 'ver') throw falha(400, 'Ação inválida');
-    const velho = Date.now() - (meu.em || 0) > (b.forcar ? 5 * 60000 : VALE_RADAR);
+    const velho = meu.versao !== VERSAO || Date.now() - (meu.em || 0) > (b.forcar ? 5 * 60000 : VALE_RADAR);
     if (!meu.seguidos.length) meu = { seguidos: [] };
     else if (mudou || velho) { meu = await medirRadar(meu, await qualquerAcesso(b.canal, gh)); mudou = true; }
     if (mudou) { dados[b.canal] = meu; await gravarDados(RAMO_RADAR, 'radar.json', dados, gh); }

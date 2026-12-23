@@ -26,9 +26,11 @@ section{margin-bottom:18px!important}section h2{margin-bottom:8px!important}
 .voltar,.nav-escondido{display:none!important}
 
 .barra{position:fixed;left:0;right:0;bottom:0;z-index:900;display:flex;justify-content:center;background:#0e0f12;border-top:1px solid #2b2e35;padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
-.barra a,.barra button{all:unset;box-sizing:border-box;flex:1;max-width:120px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#a4a9b2;font:600 11.5px/1 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.barra a,.barra button{all:unset;position:relative;box-sizing:border-box;flex:1;max-width:120px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#a4a9b2;font:600 11.5px/1 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .barra svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .barra .on{color:#ff8a1f}
+.barra .bola{position:absolute;top:5px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:#ff8a1f}
+@media (max-width:400px){.barra a,.barra button{font-size:10.5px}}
 .barra a:focus-visible,.barra button:focus-visible{outline:2px solid #ffd21f;outline-offset:-2px;border-radius:10px}
 .folha{position:fixed;inset:0;z-index:890;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .folha[hidden]{display:none}
