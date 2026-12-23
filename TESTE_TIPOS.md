@@ -16,3 +16,5 @@ data | tipo | título | id
 2026-12-22 | 2 | How to Lose Cops in GTA 6: 4 Icons 🚔 | (id após postar)
 2026-12-22 | 2 | Where to Sell Stolen Cars in GTA 6: 3 Buyers 🚗 | (id após postar)
 2026-12-23 | 2 | How to Steal an ATM in GTA 6 🏧 | (id após postar)
+
+2026-12-23 | 2 | GTA 6 Stats Drop If You Skip This 💪 | (id após postar)
