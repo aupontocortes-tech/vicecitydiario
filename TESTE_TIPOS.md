@@ -19,3 +19,4 @@ data | tipo | título | id
 
 2026-12-23 | 2 | GTA 6 Stats Drop If You Skip This 💪 | (id após postar)
 2026-12-23 | 2 | Where to Find Scarface's Gun in GTA 6 🔫 | (id após postar)
+2026-12-24 | 2 | How to Rob Stores in GTA 6: 3 Mistakes 🎭 | (id após postar)
