@@ -52,6 +52,13 @@
     .assistir a.pt { background: var(--cor-canal); color: var(--cor-canal-texto); }
     h2 { font-size: 1.15rem; margin: 28px 0 10px; color: var(--cor-canal); }
     .vazio, .erro { color: var(--texto-suave); text-align: center; padding: 28px 10px; border: 1px dashed var(--borda); border-radius: var(--raio); }
+    .estado { display: inline-block; font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 8px; margin-bottom: 6px; background: var(--amarelo); color: #17110a; }
+    .estado.ok { background: rgba(255,255,255,.12); color: var(--texto); }
+    .recado { margin-top: 12px; width: 100%; min-height: 50px; border-radius: 12px; border: 0; background: var(--cor-canal); color: var(--cor-canal-texto); font: inherit; font-weight: 800; cursor: pointer; }
+    .arq { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--borda); }
+    .arq span { flex: 1; font-size: .95rem; font-weight: 700; line-height: 1.25; } .arq small { display: block; font-weight: 400; color: var(--texto-suave); font-size: .8rem; }
+    .arq button { min-height: 44px; padding: 0 13px; border-radius: 12px; border: 0; background: rgba(255,255,255,.1); color: var(--texto); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .95rem; margin-top: 8px; }
     button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--amarelo); outline-offset: 2px; }
   </style>
 <link rel="stylesheet" href="/app.css?v=3">
@@ -96,6 +103,39 @@
       </article>`;
     }
 
+    // Roteiros aprovados que já foram para o editor (hoje, só Análise Shinobi)
+    const NOME_ARQ = { '1-voz.txt': ['Voz', 'colar na voz de IA'], '2-editor.md': ['Editor', 'capa, cenas e efeitos'], '3-legenda.txt': ['Legenda', 'com os nomes certos'], '4-voz-em-partes.txt': ['Voz em partes', 'opcional'] };
+    let ENTREGAS = [];
+    const recado = (e) => `Tem roteiro ${e.versao > 1 ? 'corrigido' : 'novo'} aprovado: "${e.titulo}". Os 4 arquivos estão no repositório mentesecreta, em ${e.caminho}. Siga o naruto/CONEXAO_ROTEIRISTA.md.`;
+    function cartaoEntrega(e, i) {
+      const novo = e.estado === 'novo', dia = new Date(e.enviadoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+      const legenda = e.arquivos.find((a) => a.nome === '3-legenda.txt').texto;
+      return `<article class="card ${novo ? 'proximo' : ''}">
+        <span class="estado ${novo ? '' : 'ok'}">${novo ? 'Esperando o editor' : '✓ O editor já pegou'}</span>
+        <div class="tit">${esc(e.titulo)}</div>
+        <div class="meta">${e.formato === 'short' ? 'Short' : 'Vídeo longo'} · ${dia}${e.versao > 1 ? ' · versão ' + Number(e.versao) : ''}</div>
+        ${novo ? `<button type="button" class="recado" data-recado="${i}">Copiar recado para o editor</button>` : ''}
+        <details><summary>Ler o roteiro</summary><pre>${esc(legenda)}</pre></details>
+        <details><summary>Ver os 4 arquivos</summary><div style="margin-top:8px">${e.arquivos.map((a, k) => `<div class="arq"><span>${NOME_ARQ[a.nome][0]}<small>${NOME_ARQ[a.nome][1]}</small></span><button type="button" data-copiar="${i}.${k}">Copiar</button><button type="button" data-baixar="${i}.${k}">Baixar</button></div>`).join('')}</div></details>
+      </article>`;
+    }
+    async function copiar(b, texto) {
+      const antes = b.dataset.rotulo || (b.dataset.rotulo = b.textContent);
+      try { await navigator.clipboard.writeText(texto); b.textContent = '✓ Copiado'; } catch { b.textContent = 'Não deu, tente de novo'; }
+      setTimeout(() => { b.textContent = antes; }, 2500);
+    }
+    document.getElementById('lista').addEventListener('click', (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      const arq = (v) => { const [i, k] = v.split('.'); return [ENTREGAS[i], ENTREGAS[i].arquivos[k]]; };
+      if (b.dataset.recado) copiar(b, recado(ENTREGAS[b.dataset.recado]));
+      else if (b.dataset.copiar) copiar(b, arq(b.dataset.copiar)[1].texto);
+      else if (b.dataset.baixar) {
+        const [e, a] = arq(b.dataset.baixar), l = document.createElement('a');
+        l.href = URL.createObjectURL(new Blob([a.texto], { type: 'text/plain;charset=utf-8' }));
+        l.download = `${e.pasta.slice(11)}_${a.nome}`; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 5000);
+      }
+    });
+
     function cartaoPublicado(r) {
       const yt = (id) => `https://www.youtube.com/shorts/${encodeURIComponent(id)}`;
       return `<article class="card">
@@ -127,7 +167,8 @@
       const ui = CANAIS_LISTA.find((c) => c.id === id) || CANAIS_LISTA[0];
       aplicarTemaCanal(ui);
       document.title = `Roteiros — ${ui.nome}`;
-      document.getElementById('titulo').textContent = `Próximos roteiros · ${ui.nome}`;
+      document.getElementById('titulo').textContent = ui.id === 'ms' ? 'Roteiros prontos' : `Próximos roteiros · ${ui.nome}`;
+      document.getElementById('sub').textContent = ui.id === 'ms' ? 'Quando você aprova no chat, o roteiro chega aqui com os 4 arquivos.' : 'Os vídeos que o robô ainda vai publicar, na ordem.';
       document.getElementById('link-painel').href = `/?canal=${ui.id}`;
       montarSeletorCanais(document.getElementById('seletor-canal'), ui.id);
       const lista = document.getElementById('lista');
@@ -140,6 +181,11 @@
         if (!r.ok) throw new Error(d.erro || 'erro');
         if (d.semFila) { lista.innerHTML = `<div class="vazio">${esc(d.mensagem)}</div>`; return; }
         pararLeitura(); ROTEIROS = d.roteiros;
+        if (d.entregas) {
+          ENTREGAS = d.entregas;
+          lista.innerHTML = ENTREGAS.length ? ENTREGAS.map(cartaoEntrega).join('') : '<div class="vazio">Nenhum roteiro entregue ainda. Aprove um no chat e ele aparece aqui.</div>';
+          return;
+        }
         lista.innerHTML = d.roteiros.length ? d.roteiros.map(cartao).join('')
           : '<div class="vazio">A fila está vazia. A tarefa semanal escreve novos roteiros no domingo.</div>';
       } catch (e) {

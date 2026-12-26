@@ -35,12 +35,41 @@ function limpar(r, arquivo, ordem) {
   };
 }
 
+const ARQUIVOS = ['1-voz.txt', '2-editor.md', '3-legenda.txt', '4-voz-em-partes.txt'];
+
+/** Roteiros aprovados que o roteirista entregou: uma pasta por vídeo, os 12 mais novos. */
+async function lerEntregas(canal, token) {
+  const headers = token ? headersGithub(token) : { Accept: 'application/vnd.github+json', 'User-Agent': 'ViceCityDiarioPainel/1.0' };
+  const api = (c) => fetch(`https://api.github.com/repos/${OWNER}/${canal.repo}/contents/${c}?ref=main`, { headers });
+  const r = await api(canal.pastaEntregas);
+  if (r.status === 404) return [];
+  if (!r.ok) throw new Error(`GitHub ${r.status}`);
+  const pastas = (await r.json()).filter((i) => i.type === 'dir').map((i) => i.name).sort().reverse().slice(0, 12);
+  const ler = async (c) => { const x = await api(c); if (!x.ok) throw new Error(`GitHub ${x.status}`); return Buffer.from((await x.json()).content, 'base64').toString('utf8'); };
+  const lidas = await Promise.all(pastas.map(async (pasta) => {
+    try {
+      const base = `${canal.pastaEntregas}/${pasta}/`;
+      const [meta, ...textos] = await Promise.all([ler(base + 'meta.json').then(JSON.parse), ...ARQUIVOS.map((a) => ler(base + a))]);
+      return { pasta, caminho: base.slice(0, -1), ...meta, arquivos: ARQUIVOS.map((nome, i) => ({ nome, texto: textos[i] })) };
+    } catch (e) { console.error('[entregas]', pasta, e.message); return null; }
+  }));
+  return lidas.filter(Boolean);
+}
+
 export default async function handler(req, res) {
   if (req.method && req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
     return responder(res, 405, { erro: 'Método não permitido' });
   }
   const canal = obterCanal(req);
+  if (canal.pastaEntregas) {
+    try {
+      return responder(res, 200, { canal: canal.id, entregas: await lerEntregas(canal, process.env.GITHUB_TOKEN), roteiros: [] }, true);
+    } catch (err) {
+      console.error('[api/roteiros]', err);
+      return responder(res, 502, { erro: 'Não consegui ler os roteiros agora. Tente de novo em instantes.' });
+    }
+  }
   const usaFila = canal.id === 'ms' || Boolean(canal.pastaFila);
   if (!usaFila) {
     return responder(res, 200, {

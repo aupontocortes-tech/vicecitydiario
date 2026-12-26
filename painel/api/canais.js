@@ -116,6 +116,7 @@ const CANAIS = {
     repo: 'mentesecreta',
     channelId: process.env.MS_CHANNEL_ID || 'UCyR9GXiWtZCoHhvhrJZoUzQ',
     horarios: ['7h'],
+    pastaEntregas: 'naruto/roteirista', // roteiros aprovados, com os 4 arquivos (aba Roteiros)
     arquivoInicial: ARQUIVO_MS,
     rotinas: [], // publicação é automática (7h) pelo workflow naruto_publicar.yml
   },
