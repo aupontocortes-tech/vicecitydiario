@@ -21,3 +21,4 @@ data | tipo | título | id
 2026-12-23 | 2 | Where to Find Scarface's Gun in GTA 6 🔫 | (id após postar)
 2026-12-24 | 2 | How to Rob Stores in GTA 6: 3 Mistakes 🎭 | (id após postar)
 2026-12-25 | 2 | Where to Find the Christmas House in GTA 6 🎄 | (id após postar)
+2026-12-26 | 2 | How to Steal Peggy's Scooter in GTA 6 🛵 | (id após postar)
