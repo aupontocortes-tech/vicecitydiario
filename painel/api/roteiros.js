@@ -35,6 +35,7 @@ function limpar(r, arquivo, ordem) {
   };
 }
 
+const DIAS_NA_TELA = 15; // depois que o editor pega, o roteiro some da tela (os arquivos continuam no GitHub)
 const ARQUIVOS = ['1-voz.txt', '2-editor.md', '3-legenda.txt', '4-voz-em-partes.txt'];
 
 /** Roteiros aprovados que o roteirista entregou: uma pasta por vídeo, os 12 mais novos. */
@@ -53,7 +54,8 @@ async function lerEntregas(canal, token) {
       return { pasta, caminho: base.slice(0, -1), ...meta, arquivos: ARQUIVOS.map((nome, i) => ({ nome, texto: textos[i] })) };
     } catch (e) { console.error('[entregas]', pasta, e.message); return null; }
   }));
-  return lidas.filter(Boolean);
+  const limite = Date.now() - DIAS_NA_TELA * 86400000;
+  return lidas.filter((e) => e && !(e.estado === 'recebido' && Date.parse(e.recebidoEm) < limite));
 }
 
 export default async function handler(req, res) {

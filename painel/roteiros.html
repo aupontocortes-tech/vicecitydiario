@@ -168,7 +168,7 @@
       aplicarTemaCanal(ui);
       document.title = `Roteiros — ${ui.nome}`;
       document.getElementById('titulo').textContent = ui.id === 'ms' ? 'Roteiros prontos' : `Próximos roteiros · ${ui.nome}`;
-      document.getElementById('sub').textContent = ui.id === 'ms' ? 'Quando você aprova no chat, o roteiro chega aqui com os 4 arquivos.' : 'Os vídeos que o robô ainda vai publicar, na ordem.';
+      document.getElementById('sub').textContent = ui.id === 'ms' ? 'Quando você aprova no chat, o roteiro chega aqui com os 4 arquivos. Ele some da tela 15 dias depois que o editor pega.' : 'Os vídeos que o robô ainda vai publicar, na ordem.';
       document.getElementById('link-painel').href = `/?canal=${ui.id}`;
       montarSeletorCanais(document.getElementById('seletor-canal'), ui.id);
       const lista = document.getElementById('lista');
@@ -183,7 +183,7 @@
         pararLeitura(); ROTEIROS = d.roteiros;
         if (d.entregas) {
           ENTREGAS = d.entregas;
-          lista.innerHTML = ENTREGAS.length ? ENTREGAS.map(cartaoEntrega).join('') : '<div class="vazio">Nenhum roteiro entregue ainda. Aprove um no chat e ele aparece aqui.</div>';
+          lista.innerHTML = ENTREGAS.length ? ENTREGAS.map(cartaoEntrega).join('') : '<div class="vazio">Nenhum roteiro na tela agora. Aprove um no chat e ele aparece aqui.</div>';
           return;
         }
         lista.innerHTML = d.roteiros.length ? d.roteiros.map(cartao).join('')
