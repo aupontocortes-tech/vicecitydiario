@@ -405,9 +405,38 @@ async function metricas(req, res) {
   return res.status(200).json({ periodo: { ini: dia_(ini), fim: dia_(fim), dias }, canais: lista });
 }
 
+/** Bloco de ideias: roteiros em espera. Nenhum robô lê. Fica num ramo próprio, sem deploy. */
+const RAMO_IDEIAS = 'dados-ideias';
+async function ideias(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const gh = process.env.GITHUB_TOKEN;
+  try {
+    const dados = await lerDados(RAMO_IDEIAS, 'ideias.json', gh);
+    if (req.method !== 'POST') return res.status(200).json({ ideias: dados.ideias || [] });
+    const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    if (!senhaCorreta(b.senha, process.env.SENHA_PAINEL)) return res.status(401).json({ erro: 'Senha errada' });
+    let lista = dados.ideias || [];
+    if (b.fazer === 'apagar') lista = lista.filter((i) => i.id !== b.id);
+    else if (b.fazer === 'salvar') {
+      const titulo = String(b.titulo || '').trim().slice(0, 150), texto = String(b.texto || '').trim().slice(0, 6000);
+      if (!titulo || !CANAIS[b.canal]) return res.status(400).json({ erro: 'Falta o título' });
+      const atual = lista.find((i) => i.id === b.id);
+      if (atual) Object.assign(atual, { titulo, texto });
+      else if (lista.length >= 100) return res.status(400).json({ erro: 'O bloco está cheio. Apague alguma ideia.' });
+      else lista.unshift({ id: String(Date.now()), canal: b.canal, titulo, texto, criado: new Date().toISOString() });
+    } else return res.status(400).json({ erro: 'Ação inválida' });
+    await gravarDados(RAMO_IDEIAS, 'ideias.json', { ideias: lista }, gh);
+    return res.status(200).json({ ideias: lista });
+  } catch (e) {
+    console.error('[ideias]', e);
+    return res.status(502).json({ erro: 'Não consegui acessar o bloco. Tente de novo.' });
+  }
+}
+
 export default async function handler(req, res) {
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
   if (q.acao === 'callback' || q.state) return callback(req, res);
+  if (q.acao === 'ideias') return ideias(req, res);
   if (q.acao === 'radar') return radar(req, res);
   if (q.acao === 'horas') return coletarHoras(res);
   if (q.acao === 'metricas') return metricas(req, res);

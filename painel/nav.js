@@ -47,7 +47,7 @@
   }
   function abrirMais() {
     const c = canal(), q = '?canal=' + c;
-    folha.innerHTML = '<div>' + (c === 'ms' || c === 'nv' ? `<a href="/sugestoes.html${q}">💡 Sugestões de vídeo</a>` : '')
+    folha.innerHTML = '<div>' + `<a href="/ideias.html${q}">📝 Bloco de ideias</a>` + (c === 'ms' || c === 'nv' ? `<a href="/sugestoes.html${q}">💡 Sugestões de vídeo</a>` : '')
       + `<a href="/longos.html${q}" data-longos hidden>🎞️ Vídeos longos</a>` + (c === 'vf' ? '' : `<a href="/tiktok.html${q}">🎵 TikTok</a>`)
       + '<a href="/?instalar=1">📲 Baixar no celular</a></div>';
     folha.hidden = false; desenhar();

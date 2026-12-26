@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bloco de ideias</title>
+<link rel="icon" href="/app-icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0a12;color:#f4f4f6;font:17px/1.5 system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 110px}
+.seletor-canal{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px}
+.btn-canal,button{font:inherit;font-weight:700;border-radius:12px;border:1px solid #ffffff22;background:#1b1926;color:#eee;padding:10px 14px;cursor:pointer;white-space:nowrap}
+.btn-canal[aria-pressed=true]{background:var(--cor-canal,#7c5cbf);color:var(--cor-canal-texto,#fff)}
+h1{font-size:1.35rem}.sub{color:#b8b4c6;font-size:.9rem;margin-bottom:16px}
+.item,form{background:#171522;border:1px solid #ffffff18;border-radius:14px;padding:14px;margin-bottom:12px}
+summary{font-weight:700;cursor:pointer}pre{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:.95rem;margin:12px 0}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+input,textarea{width:100%;font:inherit;background:#0f0e18;color:#fff;border:1px solid #ffffff22;border-radius:10px;padding:10px;margin-bottom:10px}
+textarea{min-height:140px}
+</style>
+<link rel="stylesheet" href="/app.css?v=3">
+</head>
+<body>
+<div class="wrap">
+  <div class="seletor-canal" id="seletor-canal"></div>
+  <h1>📝 Bloco de ideias</h1>
+  <p class="sub">Roteiros em espera. Nada daqui vira vídeo sozinho.</p>
+  <div id="lista">Carregando…</div>
+  <form id="form"><b id="titulo-form">Nova ideia</b>
+    <input id="titulo" maxlength="150" placeholder="Título" required>
+    <textarea id="texto" maxlength="6000" placeholder="Requisitos, cenas, capa..."></textarea>
+    <div class="acoes"><button>Guardar</button><button type="button" id="limpar">Limpar</button></div>
+  </form>
+</div>
+<script src="/canais-ui.js?v=4"></script>
+<script>
+const $ = (i) => document.getElementById(i);
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const guarda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { return ''; } };
+const q = new URLSearchParams(location.search).get('canal') || guarda('painel_canal');
+let canal = (CANAIS_LISTA.find((c) => c.id === q) || CANAIS_LISTA[0]).id, todas = [], editando = '';
+function pintar() {
+  aplicarTemaCanal(CANAIS_LISTA.find((c) => c.id === canal));
+  document.querySelectorAll('.btn-canal').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.canal === canal)));
+  const l = todas.filter((i) => i.canal === canal);
+  $('lista').innerHTML = l.length ? l.map((i) => `<details class="item"><summary>${esc(i.titulo)}</summary><pre>${esc(i.texto)}</pre><div class="acoes"><button data-a="copiar" data-id="${i.id}">Copiar</button><button data-a="editar" data-id="${i.id}">Editar</button><button data-a="apagar" data-id="${i.id}">Apagar</button></div></details>`).join('') : '<p class="sub">Nenhuma ideia guardada neste canal.</p>';
+}
+function limpar() { editando = ''; $('form').reset(); $('titulo-form').textContent = 'Nova ideia'; }
+async function mandar(corpo) {
+  const senha = guarda('vcd_painel_senha') || prompt('Senha do painel:'); if (!senha) return false;
+  const r = await fetch('/api/google?acao=ideias', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...corpo, senha, canal }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { if (r.status === 401) guarda('vcd_painel_senha', ''); alert(d.erro || 'Não deu certo'); return false; }
+  guarda('vcd_painel_senha', senha); todas = d.ideias; pintar(); return true;
+}
+$('lista').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const i = todas.find((x) => x.id === b.dataset.id); if (!i) return;
+  if (b.dataset.a === 'copiar') { await navigator.clipboard.writeText(i.titulo + '\n\n' + i.texto); b.textContent = 'Copiado!'; }
+  else if (b.dataset.a === 'editar') { editando = i.id; $('titulo').value = i.titulo; $('texto').value = i.texto; $('titulo-form').textContent = 'Editando'; $('form').scrollIntoView({ behavior: 'smooth' }); }
+  else if (confirm('Apagar "' + i.titulo + '"?')) mandar({ fazer: 'apagar', id: i.id });
+});
+$('form').addEventListener('submit', async (e) => { e.preventDefault(); if (await mandar({ fazer: 'salvar', id: editando, titulo: $('titulo').value, texto: $('texto').value })) limpar(); });
+$('limpar').addEventListener('click', limpar);
+montarSeletorCanais($('seletor-canal'), canal);
+$('seletor-canal').addEventListener('click', (e) => { const b = e.target.closest('[data-canal]'); if (!b) return; canal = b.dataset.canal; guarda('painel_canal', canal); history.replaceState(null, '', '?canal=' + canal); limpar(); pintar(); });
+fetch('/api/google?acao=ideias').then((r) => r.json()).then((d) => { if (!d.ideias) throw 0; todas = d.ideias; pintar(); }).catch(() => { $('lista').textContent = 'Não consegui carregar. Atualize a página.'; });
+</script>
+<script src="/nav.js?v=4"></script>
+</body>
+</html>
