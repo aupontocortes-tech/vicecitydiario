@@ -22,3 +22,4 @@ data | tipo | título | id
 2026-12-24 | 2 | How to Rob Stores in GTA 6: 3 Mistakes 🎭 | (id após postar)
 2026-12-25 | 2 | Where to Find the Christmas House in GTA 6 🎄 | (id após postar)
 2026-12-26 | 2 | How to Steal Peggy's Scooter in GTA 6 🛵 | (id após postar)
+2026-12-27 | 2 | Where to Find 3 Secret Cars in GTA 6: Garage Codes 🕷️ | (id após postar)
