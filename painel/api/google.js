@@ -166,9 +166,10 @@ async function detalhes(base, tk, channelId) {
  * Horários de mais views. O YouTube não entrega views por hora na API, então o cron da Vercel
  * (24 agendamentos diários, um por hora, em vercel.json) chama /api/horas e guardamos a diferença das views.
  * Tudo fica em horas.json no branch dados-horas: um commit só, sem histórico e sem deploy.
- * leituras = [início em minutos desde 1970, duração em minutos, views ganhas]
+ * leituras = [início em minutos desde 1970, duração em minutos, views ganhas, { vídeo: views ganhas }]
+ * s = [minuto, inscritos]. O detalhe por vídeo e os inscritos só ficam 50 horas: servem para a visão de 24 horas.
  */
-const RAMO_HORAS = 'dados-horas', DIAS_HORAS = 35, BURACO_MAX = 180;
+const RAMO_HORAS = 'dados-horas', DIAS_HORAS = 35, BURACO_MAX = 180, DIA = 1440, DETALHE = 50 * 60;
 
 /** Arquivo de dados num branch só dele (um commit, sem histórico e sem deploy). */
 async function lerDados(ramo, arquivo, ghToken) {
@@ -217,19 +218,81 @@ async function viewsAgora(tk, channelId) {
 }
 
 /** Soma uma leitura ao canal. Vídeo novo conta desde o zero; vídeo antigo que só agora entrou na lista não conta. */
-function somarLeitura(antes, agora, minuto) {
-  const c = { t: minuto, v: {}, leituras: (antes?.leituras || []).filter((l) => l[0] > minuto - DIAS_HORAS * 1440) };
+function somarLeitura(antes, agora, minuto, inscritos) {
+  const c = { t: minuto, v: {}, s: (antes?.s || []).filter((x) => x[0] > minuto - DETALHE),
+    leituras: (antes?.leituras || []).filter((l) => l[0] > minuto - DIAS_HORAS * 1440).map((l) => (l[0] > minuto - DETALHE ? l : l.slice(0, 3))) };
+  if (inscritos != null) c.s.push([minuto, inscritos]);
   for (const [id, x] of Object.entries(agora)) c.v[id] = x[0];
   const dur = antes ? minuto - antes.t : 0;
   if (dur > 0 && dur <= BURACO_MAX) {
-    let ganhou = 0;
+    let ganhou = 0; const porVideo = {};
     for (const [id, [views, publicado]] of Object.entries(agora)) {
-      if (id in antes.v) ganhou += Math.max(0, views - antes.v[id]);
-      else if (Date.parse(publicado) / 60000 >= antes.t) ganhou += views;
+      const g = id in antes.v ? Math.max(0, views - antes.v[id]) : Date.parse(publicado) / 60000 >= antes.t ? views : 0;
+      if (g) { ganhou += g; porVideo[id] = g; }
     }
-    c.leituras.push([antes.t, dur, ganhou]);
+    c.leituras.push([antes.t, dur, ganhou, porVideo]);
   }
   return c;
+}
+
+async function inscritosAgora(tk) {
+  const n = (await J_('https://www.googleapis.com/youtube/v3/channels?part=statistics&mine=true', tk).catch(() => null))?.items?.[0]?.statistics?.subscriberCount;
+  return n == null ? null : Number(n);
+}
+
+/** Views ganhas entre dois minutos e quantos desses minutos têm leitura. */
+function ganhoEntre(leituras, de, ate) {
+  let views = 0, min = 0;
+  for (const [ini, dur, g] of leituras) {
+    const m = Math.min(ate, ini + dur) - Math.max(de, ini);
+    if (m > 0) { views += g * m / dur; min += m; }
+  }
+  return { views, min };
+}
+
+/** Últimas 24 horas de um canal, contadas até este minuto. */
+function resumo24(c, minuto, agora) {
+  const ini = minuto - DIA, l = c.leituras, tot = ganhoEntre(l, ini, minuto), antes = ganhoEntre(l, ini - DIA, ini);
+  const horas = Array.from({ length: 24 }, (_, i) => { const g = ganhoEntre(l, ini + i * 60, ini + i * 60 + 60); return g.min >= 30 ? Math.round(g.views) : null; });
+  const det = l.filter((x) => x[3] && x[0] + x[1] > ini), v = {};
+  for (const [a, dur, , pv] of det) { const parte = (Math.min(minuto, a + dur) - Math.max(ini, a)) / dur; for (const [id, g] of Object.entries(pv)) v[id] = (v[id] || 0) + g * parte; }
+  // vídeo postado nas últimas 24 horas: tudo o que ele tem foi ganho agora
+  const novos = Object.keys(agora || {}).filter((id) => Date.parse(agora[id][1]) / 60000 >= ini);
+  for (const id of novos) v[id] = agora[id][0];
+  const top = Object.entries(v).map(([id, x]) => ({ id, views: Math.round(x), novo: novos.includes(id) })).filter((x) => x.views > 0).sort((a, b) => b.views - a.views).slice(0, 5);
+  const s = c.s || [], base = s.length ? s.reduce((m, x) => (Math.abs(x[0] - ini) < Math.abs(m[0] - ini) ? x : m)) : null, fim = s[s.length - 1];
+  const temSubs = base && fim && fim[0] > base[0];
+  return { views: Math.round(tot.views), cobertas: Math.round(tot.min / 6) / 10, antes: antes.min >= DIA * 0.9 ? Math.round(antes.views) : null, horas, top, postados: novos.length,
+    videosDesde: !det.length ? minuto * 60000 : det[0][0] > ini + 60 ? det[0][0] * 60000 : null,
+    subs: temSubs ? fim[1] - base[1] : null, subsDesde: temSubs && base[0] > ini + 60 ? base[0] * 60000 : null };
+}
+
+/** Tela Análise em "24 h": views ao vivo (leituras de hora em hora + uma agora); retenção é a do último dia que o YouTube fechou. */
+async function metricas24(res) {
+  const gh = process.env.GITHUB_TOKEN, minuto = Math.floor(Date.now() / 60000);
+  let dados; try { dados = await lerHoras(gh); } catch (e) { console.error('[24h]', e); return res.status(502).json({ erro: 'Não consegui ler as últimas 24 horas. Tente de novo.' }); }
+  const canais = await Promise.all(Object.entries(CANAIS).map(async ([id, nome]) => {
+    const c = { id, nome, ok: false };
+    try {
+      const a = await acessoDe(id, gh);
+      if (!a) return { ...c, erro: 'não conectado' };
+      const dia = (n) => dia_(new Date(Date.now() - n * 86400000));
+      const [agora, inscritos, an] = await Promise.all([
+        viewsAgora(a.tk, a.conf.channelId), inscritosAgora(a.tk),
+        J_(`https://youtubeanalytics.googleapis.com/v2/reports?ids=channel==MINE&startDate=${dia(8)}&endDate=${dia(0)}&metrics=views,averageViewPercentage&dimensions=day&sort=day`, a.tk).catch(() => ({ rows: [] })),
+      ]);
+      Object.assign(c, resumo24(somarLeitura(dados[id], agora, minuto, inscritos), minuto, agora), { inscritos });
+      const u = (an.rows || []).filter((r) => r[1] > 0).pop();
+      c.ret = u ? { dia: u[0], views: u[1], v: Math.round(u[2]) } : null;
+      if (c.top.length) {
+        const t = await J_(`${YT}/videos?part=snippet&id=${c.top.map((x) => x.id).join(',')}`, a.tk).catch(() => ({ items: [] }));
+        for (const x of c.top) x.titulo = (t.items || []).find((i) => i.id === x.id)?.snippet.title || 'Vídeo';
+      }
+      c.ok = true;
+    } catch (e) { c.erro = String(e.message).slice(0, 160); }
+    return c;
+  }));
+  return res.status(200).json({ agora: minuto * 60000, canais });
 }
 
 /** Média de views por hora do dia, no horário de Brasília. */
@@ -256,7 +319,8 @@ async function coletarHoras(res) {
     await Promise.all(Object.keys(CANAIS).map(async (id) => {
       try {
         const a = await acessoDe(id, gh); if (!a) return;
-        dados[id] = somarLeitura(dados[id], await viewsAgora(a.tk, a.conf.channelId), minuto); lidos++;
+        const [agora, inscritos] = await Promise.all([viewsAgora(a.tk, a.conf.channelId), inscritosAgora(a.tk)]);
+        dados[id] = somarLeitura(dados[id], agora, minuto, inscritos); lidos++;
       } catch (e) { console.error('[horas]', id, e.message); }
     }));
     if (lidos) await gravarHoras(dados, gh);
@@ -366,6 +430,7 @@ async function metricas(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
   if (!senhaCorreta(q.senha, process.env.SENHA_PAINEL)) return res.status(401).json({ erro: 'Senha errada' });
+  if (q.dias === '1') return metricas24(res);
   const dias = Math.min(Math.max(parseInt(q.dias) || 28, 7), 90);
   const fim = new Date(Date.now() - 86400000), ini = new Date(fim.getTime() - (dias - 1) * 86400000);
   const horas = lerHoras(process.env.GITHUB_TOKEN).catch((e) => { console.error('[horas]', e.message); return {}; });

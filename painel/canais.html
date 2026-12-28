@@ -19,7 +19,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .topo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 h1{font-size:1.3rem;font-weight:800;letter-spacing:-.01em}
 .per{display:flex;background:var(--card);border-radius:10px;padding:3px}
-.per button{min-height:36px;padding:0 11px;border-radius:8px;font-size:.85rem;font-weight:700;color:var(--suave)}
+.per button{min-height:40px;padding:0 8px;white-space:nowrap;border-radius:8px;font-size:.85rem;font-weight:700;color:var(--suave)}
 .per .on{background:var(--card2);color:var(--txt)}
 .fil{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 10px;padding:0 14px}
 .fil::-webkit-scrollbar{display:none}
@@ -62,12 +62,12 @@ summary{cursor:pointer;font-weight:700;font-size:.92rem;min-height:28px}
 #pdl{border:0;margin:auto auto 0;width:min(100%,560px);max-width:100%;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);color:var(--txt);border-radius:20px 20px 0 0;padding:14px 14px calc(84px + env(safe-area-inset-bottom))}#pdl::backdrop{background:rgba(0,0,0,.6)}
 .ptop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.ptop h2{font-size:1.15rem;font-weight:800}.ptop button{min-height:44px;padding:0 12px;font-weight:700;color:var(--suave)}
 .pp h3{font-size:1.05rem;line-height:1.3;font-weight:800;margin:4px 0}.pp p{font-size:.9rem;line-height:1.45;margin-top:4px}.pp small{color:var(--suave);font-size:.79rem;font-weight:700}.pac{display:flex;gap:8px;margin-top:12px}.pac button{flex:1;min-height:46px;border-radius:12px;background:var(--card2);font-weight:700;font-size:.92rem}.pac .sim{background:var(--laranja);color:#17110a}.pac button:disabled{opacity:.5}
-#hg .sel{fill:#fff}#hg{margin-top:8px;cursor:pointer}
+#hg .sel,#g24 .sel{fill:#fff}#hg{margin-top:8px;cursor:pointer}
 #msg{color:var(--suave);font-size:.86rem}#msg:not(:empty){margin-bottom:8px}
 </style>
 </head>
 <body><div class="w">
-<div class="topo"><h1>Análise</h1><div class="per" id="per" role="group" aria-label="Período"><button data-d="7">7 dias</button><button data-d="28" class="on">28 dias</button><button data-d="90">90 dias</button></div></div>
+<div class="topo"><h1>Análise</h1><div class="per" id="per" role="group" aria-label="Período"><button data-d="1" aria-label="24 horas">24 h</button><button data-d="7">7 dias</button><button data-d="28" class="on">28 dias</button><button data-d="90">90 dias</button></div></div>
 <form class="bl" id="login" hidden><h2>Senha do painel</h2><div class="ent"><input type="password" id="senha" aria-label="Senha do painel" autocomplete="current-password"><button>Entrar</button></div></form>
 <div class="fil" id="fil"></div>
 <div id="msg" role="status"></div>
@@ -177,11 +177,32 @@ if(quem===id){botaoProp();folhaProp();$('pmsg').textContent=av;$('pdl').scrollTo
 // linha do canal na aba Todos: usa o diagnóstico; sem ele, o resumo simples
 function resumo(c){const d=diag(c);if(!d||d.pouco||!d.principal)return melhorar(c)[0];const p=d.principal;return[(p.estado==='ruim'?200:100)+p.peso,EST[p.estado][1],p.estado==='ruim'?'!':'~',esc(p.frase),esc(p.explica)]}
 
+// ---------- 24 horas: views contadas até agora; a retenção é a do último dia que o YouTube fechou ----------
+const hm=(t)=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}),diaBR=(t)=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'});
+const quandoBR=(t)=>(diaBR(t)===diaBR(Date.now())?'hoje':diaBR(t)===diaBR(Date.now()-864e5)?'ontem':'dia '+diaBR(t))+' às '+hm(t);
+const vs24=(c)=>c.antes!=null&&c.antes>=50?Math.round((c.views/c.antes-1)*100):null;
+function soma24(cs){const u=cs.map(c=>c.ret?.dia).filter(Boolean).sort().pop(),rs=cs.map(c=>c.ret).filter(r=>r&&r.dia===u),rv=rs.reduce((a,r)=>a+r.views,0),nn=(k)=>cs.filter(c=>c[k]!=null),mxd=(k)=>Math.max(0,...cs.map(c=>c[k]||0))||null;
+return{views:cs.reduce((a,c)=>a+c.views,0),antes:nn('antes').length===cs.length?cs.reduce((a,c)=>a+c.antes,0):null,cobertas:Math.min(...cs.map(c=>c.cobertas)),insc:cs.reduce((a,c)=>a+(c.inscritos||0),0),
+subs:nn('subs').length?nn('subs').reduce((a,c)=>a+c.subs,0):null,subsDesde:mxd('subsDesde'),videosDesde:mxd('videosDesde'),ret:rv?{v:Math.round(rs.reduce((a,r)=>a+r.v*r.views,0)/rv),dia:u}:null,
+horas:Array.from({length:24},(_,i)=>{const v=cs.map(c=>c.horas[i]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0):null}),top:cs.flatMap(c=>c.top.map(v=>({...v,canal:c.id}))).sort((a,b)=>b.views-a.views).slice(0,5)}}
+function barras24(H){const mx=Math.max(1,...H.map(x=>x||0)),W=360,B=104,T=16,ini=D.agora-864e5;
+return`<svg id="g24" style="margin-top:8px;cursor:pointer" viewBox="0 0 ${W} 124" role="img" aria-label="Views de cada hora, da mais antiga até agora: ${H.map(v=>v==null?'sem dado':fmt(v)).join(', ')}"><line x1="0" x2="${W}" y1="${B}" y2="${B}" stroke="#2b2e35"/>${H.map((v,i)=>{const a=v>0?Math.max(2,v/mx*(B-T)):0,r=Math.min(4,a),x=i*15+1;return a?`<path data-h="${i}" d="M${x} ${B}V${(B-a+r).toFixed(1)}q0 ${-r} ${r} ${-r}h${13-2*r}q${r} 0 ${r} ${r}V${B}Z" fill="var(--laranja)"/>`:''}).join('')}<text x="0" y="10" fill="#a4a9b2" font-size="11">${curto(mx)} views em 1 hora</text>${[0,8,16].map(i=>`<text x="${i*15+(i?7.5:0)}" y="119" fill="#a4a9b2" font-size="11" text-anchor="${i?'middle':'start'}">${i?'':diaBR(ini)===diaBR(D.agora)?'':'ontem '}${hm(ini+i*36e5)}</text>`).join('')}<text x="${W}" y="119" fill="#a4a9b2" font-size="11" text-anchor="end">${hm(D.agora)}</text></svg>`}
+function desenhar24(cs,um){const t=soma24(cs),desde=t.subsDesde?` desde ${hm(t.subsDesde)}`:' em 24 h';
+const card=(k,v,x)=>`<div class="num ${k==='views'?'on':''}" style="--c:${M[k].c}"><span>${M[k].n}</span><b>${v}</b>${x}</div>`,p=vs24(t);
+let h=`<div class="nums">${card('views',curto(t.views),t.antes==null?'<small class="est">em 24 h</small>':selo(p))}${card('subs',curto(t.insc),t.subs==null?'<small class="est">contando…</small>':`<small class="${t.subs>0?'sobe':t.subs<0?'cai':'est'}">${t.subs>0?'+':''}${fmt(t.subs)}${desde}</small>`)}${card('ret',t.ret?t.ret.v+'%':'—',`<small class="est">${t.ret?'do dia '+dm(t.ret.dia):'sem dado'}</small>`)}</div>
+<div class="bl"><div class="leit" id="l24"><b>Views por hora</b><span>toque numa barra</span></div>${t.views?barras24(t.horas):'<p class="nota">Nenhuma view nova nas últimas 24 horas.</p>'}${t.cobertas<23?`<p class="nota" style="margin-top:6px">Só tenho ${fmt(t.cobertas)} das 24 horas anotadas: o total real pode ser maior.</p>`:''}</div>`;
+if(!um)h+=`<div class="bl"><h2>Seus canais</h2>${cs.slice().sort((a,b)=>b.views-a.views).map(c=>`<button class="can" style="grid-template-columns:34px 1fr auto" data-q="${c.id}">${ico(c.id)}<span><b>${esc(c.nome)}</b><small>${c.postados?`${c.postados} vídeo${c.postados>1?'s':''} novo${c.postados>1?'s':''}`:'nenhum vídeo novo'}</small></span><span class="d"><b>${fmt(c.views)}</b>${selo(vs24(c))}</span></button>`).join('')}</div>`;
+h+=`<div class="bl"><h2>Vídeos que mais ganharam views</h2>${t.top.map(v=>`<a class="vd" href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span><b>${esc(v.titulo)}</b><small>+${fmt(v.views)} views${v.novo?' · postado nas últimas 24 h':''}${um?'':' · '+esc(NOMES[v.canal])}</small></span></a>`).join('')||'<p class="nota">Nenhum ainda.</p>'}${t.videosDesde?`<p class="nota" style="margin-top:6px">Comecei a contar por vídeo ${quandoBR(t.videosDesde)}. Os vídeos mais antigos ficam completos depois de 24 horas.</p>`:''}</div>
+<p class="nota" style="margin:0 2px 8px">Views e inscritos contados até ${quandoBR(D.agora)}. ▲ ▼ comparam com as 24 horas anteriores. A retenção o YouTube só libera com 2 a 3 dias de atraso, por isso ela é ${t.ret?'do dia '+dm(t.ret.dia):'de outro dia'}. Para saber o que melhorar, use 28 dias.</p>`;
+$('tela').innerHTML=h;const g=$('g24');if(g)g.onclick=(e)=>{const r=g.getBoundingClientRect(),i=Math.min(23,Math.max(0,Math.floor((e.clientX-r.left)/r.width*24))),v=t.horas[i],a=D.agora-864e5+i*36e5;
+g.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));const b=g.querySelector(`[data-h="${i}"]`);if(b)b.classList.add('sel');$('l24').innerHTML=`<b>${v==null?'Sem dado':fmt(v)+' views'}</b><span>das ${hm(a)} às ${hm(a+36e5)}</span>`}}
+
 function desenhar(){if(!D)return;const ok=D.canais.filter(c=>c.ok);if(quem!=='todos'&&!D.canais.some(c=>c.id===quem))quem='todos';
 $('fil').innerHTML=`<button class="t ${quem==='todos'?'on':''}" data-q="todos">Todos</button>`+D.canais.map(c=>`<button class="${quem===c.id?'on':''}" data-q="${c.id}">${ico(c.id)}${esc(c.nome)}</button>`).join('');
 const um=D.canais.find(c=>c.id===quem);
 if(um&&!um.ok){$('tela').innerHTML=`<div class="bl"><h2>${esc(um.nome)}</h2><p class="nota">${um.erro==='não conectado'?'Este canal ainda não está ligado ao Google.':'Não consegui ler este canal: '+esc(um.erro)}</p><div class="lig"><button class="falta" data-con="${um.id}">Conectar ao Google</button></div></div>`;return}
 const cs=um?[um]:ok;if(!cs.length){$('tela').innerHTML='<div class="bl"><p class="nota">Nenhum canal com dados ainda. Abra “Contas do Google” para ligar.</p></div>';return}
+if(D.agora){desenhar24(cs,um);return}
 const s=junta(cs),t=total(cs);
 const card=(k,v,x)=>`<button class="num ${met===k?'on':''}" data-m="${k}" style="--c:${M[k].c}" aria-pressed="${met===k}"><span>${M[k].n}</span><b>${v}</b>${x}</button>`;
 let h=`<div class="nums">${card('views',curto(t.views),selo(tend(s,'views')))}${card('subs',curto(t.insc),`<small class="${t.subs>0?'sobe':'est'}">${t.subs>0?'+':''}${fmt(t.subs)} novos</small>`)}${card('ret',t.ret==null?'—':t.ret+'%',selo(tend(s,'ret')))}</div>
