@@ -66,7 +66,7 @@ export default async function handler(req, res) {
   const canal = obterCanal(req);
   if (canal.pastaEntregas) {
     try {
-      return responder(res, 200, { canal: canal.id, entregas: await lerEntregas(canal, process.env.GITHUB_TOKEN), roteiros: [] }, true);
+      return responder(res, 200, { canal: canal.id, repo: canal.repo, guia: canal.guiaEntregas, entregas: await lerEntregas(canal, process.env.GITHUB_TOKEN), roteiros: [] }, true);
     } catch (err) {
       console.error('[api/roteiros]', err);
       return responder(res, 502, { erro: 'Não consegui ler os roteiros agora. Tente de novo em instantes.' });

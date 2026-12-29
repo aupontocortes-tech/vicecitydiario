@@ -104,10 +104,11 @@
       </article>`;
     }
 
-    // Roteiros aprovados que já foram para o editor (hoje, só Análise Shinobi)
+    // Roteiros aprovados que já foram para o editor (Análise Shinobi e Nunca Visto)
     const NOME_ARQ = { '1-voz.txt': ['Voz', 'colar na voz de IA'], '2-editor.md': ['Editor', 'capa, cenas e efeitos'], '3-legenda.txt': ['Legenda', 'com os nomes certos'], '4-voz-em-partes.txt': ['Voz em partes', 'opcional'] };
-    let ENTREGAS = [];
-    const recado = (e) => `Tem roteiro ${e.versao > 1 ? 'corrigido' : 'novo'} aprovado: "${e.titulo}". Os 4 arquivos estão no repositório mentesecreta, em ${e.caminho}. Siga o naruto/CONEXAO_ROTEIRISTA.md.`;
+    const COM_ENTREGA = ['ms', 'nv'];
+    let ENTREGAS = [], ONDE = {};
+    const recado = (e) => `Tem roteiro ${e.versao > 1 ? 'corrigido' : 'novo'} aprovado: "${e.titulo}". Os 4 arquivos estão no repositório ${ONDE.repo}, em ${e.caminho}. Siga o ${ONDE.guia}.`;
     function cartaoEntrega(e, i) {
       const novo = e.estado === 'novo', dia = new Date(e.enviadoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
       const legenda = e.arquivos.find((a) => a.nome === '3-legenda.txt').texto;
@@ -168,8 +169,8 @@
       const ui = CANAIS_LISTA.find((c) => c.id === id) || CANAIS_LISTA[0];
       aplicarTemaCanal(ui);
       document.title = `Roteiros — ${ui.nome}`;
-      document.getElementById('titulo').textContent = ui.id === 'ms' ? 'Roteiros prontos' : `Próximos roteiros · ${ui.nome}`;
-      document.getElementById('sub').textContent = ui.id === 'ms' ? 'Quando você aprova no chat, o roteiro chega aqui com os 4 arquivos. Ele some da tela 15 dias depois que o editor pega.' : 'Os vídeos que o robô ainda vai publicar, na ordem.';
+      document.getElementById('titulo').textContent = COM_ENTREGA.includes(ui.id) ? 'Roteiros prontos' : `Próximos roteiros · ${ui.nome}`;
+      document.getElementById('sub').textContent = COM_ENTREGA.includes(ui.id) ? 'Quando você aprova no chat, o roteiro chega aqui com os 4 arquivos. Ele some da tela 15 dias depois que o editor pega.' + (ui.id === 'nv' ? ' O Short diário do robô não passa por aqui.' : '') : 'Os vídeos que o robô ainda vai publicar, na ordem.';
       document.getElementById('link-painel').href = `/?canal=${ui.id}`;
       montarSeletorCanais(document.getElementById('seletor-canal'), ui.id);
       const lista = document.getElementById('lista');
@@ -183,7 +184,7 @@
         if (d.semFila) { lista.innerHTML = `<div class="vazio">${esc(d.mensagem)}</div>`; return; }
         pararLeitura(); ROTEIROS = d.roteiros;
         if (d.entregas) {
-          ENTREGAS = d.entregas;
+          ENTREGAS = d.entregas; ONDE = d;
           lista.innerHTML = ENTREGAS.length ? ENTREGAS.map(cartaoEntrega).join('') : '<div class="vazio">Nenhum roteiro na tela agora. Aprove um no chat e ele aparece aqui.</div>';
           return;
         }

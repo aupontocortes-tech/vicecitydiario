@@ -96,6 +96,8 @@ const CANAIS = {
     repo: 'nuncavisto',
     channelId: 'UCIKnhxWJaxbmCudg2Qp9YhA',
     horarios: ['18h'],
+    pastaEntregas: 'roteirista',       // roteiros aprovados, com os 4 arquivos (aba Roteiros)
+    guiaEntregas: 'roteirista/LEIA.md',
     pastaLongos: 'longos',             // vídeos longos já prontos (botão "Vídeos longos" só publica)
     workflowLongo: 'longo.yml',
     arquivoInicial: ARQUIVO_NV,
@@ -117,6 +119,7 @@ const CANAIS = {
     channelId: process.env.MS_CHANNEL_ID || 'UCyR9GXiWtZCoHhvhrJZoUzQ',
     horarios: ['7h'],
     pastaEntregas: 'naruto/roteirista', // roteiros aprovados, com os 4 arquivos (aba Roteiros)
+    guiaEntregas: 'naruto/CONEXAO_ROTEIRISTA.md',
     arquivoInicial: ARQUIVO_MS,
     rotinas: [], // publicação é automática (7h) pelo workflow naruto_publicar.yml
   },
@@ -173,7 +176,7 @@ export function resumoPublico(canal) {
     nome: canal.nome,
     horarios: canal.horarios,
     rotinas: canal.rotinas.map((r) => ({ tipo: r.tipo, rotulo: r.rotulo })),
-    temRoteiros: canal.id === 'ms' || Boolean(canal.pastaFila),
+    temRoteiros: Boolean(canal.pastaEntregas || canal.pastaFila),
   };
 }
 
