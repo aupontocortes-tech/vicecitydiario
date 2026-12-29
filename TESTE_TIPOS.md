@@ -24,3 +24,4 @@ data | tipo | título | id
 2026-12-26 | 2 | How to Steal Peggy's Scooter in GTA 6 🛵 | (id após postar)
 2026-12-27 | 2 | Where to Find 3 Secret Cars in GTA 6: Garage Codes 🕷️ | (id após postar)
 2026-12-28 | 2 | Where to Find the $25,000 Golf Gator in GTA 6 🐊 | (id após postar)
+2026-12-29 | 2 | How to Find GTA 6's Secret Wrestling Match 🤼 | (id após postar)
