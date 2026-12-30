@@ -110,6 +110,17 @@ export default async function handler(req, res) {
       if (!dr.ok) return resp(res, 500, { erro: 'não consegui iniciar (' + dr.status + ')' });
       return resp(res, 200, { ok: true });
     }
+    if (a === 'excluirShort' || a === 'restaurarShort') {   // lixeira: não apaga arquivo, só muda o estado
+      const sid = String(b.short || '').replace(/[^\w-]/g, '');
+      const url = api(`naruto/shorts/${sid}/meta.json`);
+      const r = await fetch(url + '?ref=main', { headers: headersGithub(token) });
+      if (!r.ok) return resp(res, 404, { erro: 'não achei esse Short' });
+      const j = await r.json(), m = JSON.parse(Buffer.from(j.content, 'base64').toString('utf8'));
+      if (a === 'excluirShort') { if (m.estado !== 'excluido') m.estadoAntes = m.estado; m.estado = 'excluido'; }
+      else if (m.estado === 'excluido') m.estado = m.estadoAntes || 'manual';
+      const w = await fetch(url, { method: 'PUT', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Produção: ' + a + ' ' + sid, sha: j.sha, branch: 'main', content: Buffer.from(JSON.stringify(m, null, 1)).toString('base64') }) });
+      return resp(res, w.ok ? 200 : 500, w.ok ? { ok: true } : { erro: 'não consegui salvar' });
+    }
     if (a === 'shortAgora') {
       const sid = String(b.short || '').replace(/[^\w-]/g, '');
       const dr = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/naruto_short.yml/dispatches`, { method: 'POST', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main', inputs: { short: sid } }) });
@@ -129,6 +140,9 @@ export default async function handler(req, res) {
     if (!id) return resp(res, 400, { erro: 'sem id' });
     let fn;
     if (a === 'salvar') fn = (d) => { for (const k of ['titulo', 'descricao', 'capaTexto', 'roteiro', 'publicar7h']) if (k in b) d[k] = b[k]; };
+    else if (a === 'excluir') fn = (d) => { d.excluido = true; d.excluidoEm = new Date().toISOString(); };
+    else if (a === 'restaurar') fn = (d) => { d.excluido = false; };
+    else if (a === 'arquivar') fn = (d) => { d.arquivado = b.v === true; };
     else if (a === 'aprovar') fn = (d) => { d.aprovado = true; if (d.etapa === 'roteiro') d.etapa = 'aprovado'; d.log.push({ txt: 'Roteiro aprovado por você', ok: true, hora: hora() }); };
     else if (a === 'feedback') fn = (d) => { d.feedback.push({ txt: String(b.txt || '').slice(0, 800), cena: b.cena || null, hora: hora(), feito: false }); };
     else if (a === 'liberar') fn = (d) => { d.aguardando = ''; d.liberado = true; d.log.push({ txt: 'Você liberou: pode seguir', ok: true, hora: hora() }); };
@@ -184,11 +198,6 @@ export default async function handler(req, res) {
       if (!r.ok) return resp(res, 500, { erro: 'upload falhou (arquivo grande demais? máx ~3 MB)' });
       const d = await mutar(token, id, (d) => { d.pendencias.push({ texto: 'Enviado: ' + nome, ok: true, arquivo: caminho }); }, 'Produção: upload');
       return resp(res, 200, d);
-    }
-    else if (a === 'apagar') {
-      const c = await ler(token, id); if (!c) return resp(res, 404, { erro: 'não existe' });
-      const r = await fetch(api(`${PASTA}/${id}.json`), { method: 'DELETE', headers: { ...headersGithub(token), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Produção: apagar ' + id, sha: c.sha, branch: 'main' }) });
-      return resp(res, r.ok ? 200 : 500, { ok: r.ok });
     }
     else return resp(res, 400, { erro: 'ação inválida' });
     const d = await mutar(token, id, fn, `Produção ${id}: ${a}`);

@@ -24,6 +24,15 @@ button.sec{background:#1a2750;color:var(--tx)}button.ok{background:var(--ok)}but
 .alerta{background:#3a2a08;border:1px solid var(--am);border-radius:14px;padding:12px;margin:10px 0}
 video{width:100%;border-radius:12px;background:#000}.row{display:flex;gap:8px}.row>*{flex:1}
 .vazio{color:var(--sf);text-align:center;padding:20px}
+.sf{color:var(--sf)}.abas small{font-weight:400;opacity:.8}.abas button{line-height:1.2;padding:8px 4px}
+.item{padding:14px!important}.item .topo{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;cursor:pointer}
+.item .nome{flex:1;min-width:0}.item .nome b{display:block;font-size:1.02rem;line-height:1.3}.item .nome small{color:var(--sf)}.item .nome a{color:var(--az);font-size:.85rem}
+.capa{width:58px;height:104px;object-fit:cover;border-radius:8px;background:#0a1226}
+.barraP{height:6px;background:#1a2750;border-radius:9px;margin:10px 0 4px;overflow:hidden}.barraP i{display:block;height:100%;background:var(--ok)}
+.acoes{display:flex;gap:8px;margin-top:10px}.acoes button{flex:1}.acoes button.lixo{flex:0 0 48px;background:#2a1620;color:#ff7b7b}
+.dlg{position:fixed;inset:0;background:#000c;z-index:999;display:flex;align-items:center;justify-content:center;padding:18px}.dlg .card{width:100%;max-width:360px}
+.cod{font-size:2rem;font-weight:800;letter-spacing:8px;text-align:center;color:var(--am)}.dlg input{text-align:center;font-size:1.4rem;letter-spacing:6px}button.perigo{background:#e5484d;color:#fff}
+.lg button{padding:4px 10px}
 </style><link rel="stylesheet" href="/app.css?v=3">
 </head><body>
 <header><img src="/icon-ms.jpg" alt=""><h1>Produção · Análise Shinobi</h1></header>
@@ -39,12 +48,38 @@ async function carregar(){let j;try{const r=await fetch('/api/producao');j=await
 const PREV={};function aplicar(d,arq){if(!d||!d.storyboard)return carregar();if(arq){const c=d.storyboard.find(x=>x.n===arq.n);const L=c&&(c.imgs||[]);const u=L&&L[arq.slot==='add'?L.length-1:(isNaN(+arq.slot)?0:+arq.slot)];if(u)PREV[u]=arq.url}const i=V.findIndex(v=>v.id===d.id);if(i>=0)V[i]=d;cur=d;const y=scrollY;desenhar();scrollTo(0,y)}
 const SRC=u=>PREV[u]||u;
 const ETAPAS={roteiro:'Roteiro',aprovado:'Aprovado',midias:'Mídias','mídias':'Mídias',voz:'Voz','edição':'Edição',pronto:'Pronto',publicado:'Publicado'};
-function shortsHtml(){return shortsFila()+shortsManual()}
-function shortsManual(){const SM=SH.filter(s=>s.estado==='manual').sort((a,b)=>(a.ordem||999)-(b.ordem||999)||a.id.localeCompare(b.id));if(!SM.length)return '';return `<div class="card"><b>🖐 Para você publicar</b><br><small style="color:var(--sf)">Não saem sozinhos. Toque em Publicar agora quando quiser.</small>`+SM.map(s=>`<div style="border-top:1px solid #243049;padding:10px 0"><div>🖐 ${s.ordem?`<span style="background:#ffd400;color:#000;border-radius:10px;padding:1px 9px;font-weight:700">Nº ${s.ordem}</span> `:''}<b>${esc(s.titulo)}</b></div><div style="margin-top:6px"><img src="/prev/${esc(s.id)}.jpg" style="height:90px;border-radius:6px;vertical-align:middle"> <a href="/prev/${esc(s.id)}.jpg" download="capa-${esc(s.id)}.jpg" style="color:var(--az);margin-left:8px">⬇ Baixar capa</a></div><div class="row" style="margin-top:6px"><button class="sec" onclick="verShort('${s.id}',this)">▶ Ver vídeo</button><button class="sec" onclick="shortAgora('${s.id}')">Publicar agora</button></div><div id="sv-${s.id}"></div></div>`).join('')+`</div>`}
+let LISTA='fazer';const SUMIU=new Set();
+const PUB=v=>!!v.link||v.etapa==='publicado'||v.arquivado;
+const PRONTO=v=>!PUB(v)&&v.etapa==='pronto';
+const semSH=t=>String(t||'(sem título)').replace(/^\[SHORT\]\s*/i,'');
+function cartaoVideo(v){const sb=v.storyboard||[];const tem=sb.filter(c=>(c.imgs&&c.imgs.length)||c.img).length;const pct=sb.length?Math.round(tem*100/sb.length):0;
+ const st=PUB(v)?'Publicado':PRONTO(v)?'Pronto':(ETAPAS[v.etapa]||v.etapa);
+ return `<div class="card item"><div class="topo" onclick="abrir('${v.id}')"><div class="nome"><small>#${v.num} · ${v.formato==='short'?'Short':'Vídeo longo'}</small><b>${esc(semSH(v.titulo))}</b></div><span class="tag">${esc(st)}</span></div>
+ ${!PUB(v)&&!PRONTO(v)&&sb.length?`<div class="barraP" onclick="abrir('${v.id}')"><i style="width:${pct}%"></i></div><small class="sf">${tem} de ${sb.length} cenas com imagem · faltam ${sb.length-tem}</small>`:''}
+ <div class="acoes"><button class="${!PUB(v)&&!PRONTO(v)?'':'sec'}" onclick="abrir('${v.id}')">${!PUB(v)&&!PRONTO(v)?'🖼 Colocar imagens':'Abrir'}</button>${PRONTO(v)?`<button class="sec" onclick="jaPostei('${v.id}',true)">✓ Já postei</button>`:''}${v.arquivado&&!v.link?`<button class="sec" onclick="jaPostei('${v.id}',false)">↩ Voltar</button>`:''}<button class="lixo" aria-label="Excluir" onclick="excluir('video','${v.id}')">🗑</button></div></div>`}
+function cartaoShort(s){return `<div class="card item"><div class="topo"><img class="capa" src="/prev/${esc(s.id)}.jpg" alt="" onerror="this.style.visibility='hidden';const a=this.parentNode.querySelector('a');a.textContent='sem capa';a.removeAttribute('href')"><div class="nome"><small>${s.ordem?'Nº '+s.ordem+' · ':''}Short para você publicar</small><b>${esc(s.titulo)}</b><a href="/prev/${esc(s.id)}.jpg" download="capa-${esc(s.id)}.jpg">⬇ Baixar capa</a></div></div>
+ <div class="acoes"><button class="sec" onclick="verShort('${s.id}',this)">▶ Ver vídeo</button><button onclick="shortAgora('${s.id}')">Publicar</button><button class="lixo" aria-label="Excluir" onclick="excluir('short','${s.id}')">🗑</button></div><div id="sv-${s.id}"></div></div>`}
+function listaHtml(){const vivos=V.filter(v=>!v.excluido&&!SUMIU.has(v.id));
+ const fazer=vivos.filter(v=>!PUB(v)&&!PRONTO(v)),prontos=vivos.filter(PRONTO),arq=vivos.filter(PUB);
+ const manual=SH.filter(s=>s.estado==='manual'&&!SUMIU.has(s.id)).sort((a,b)=>(a.ordem||999)-(b.ordem||999)||a.id.localeCompare(b.id));
+ const lixoV=V.filter(v=>v.excluido),lixoS=SH.filter(s=>s.estado==='excluido');
+ const ABA=[['fazer','🖼 Para fazer',fazer.length],['prontos','✅ Prontos',prontos.length+manual.length],['arquivo','📦 Arquivo',arq.length]];
+ let h=`<div class="abas">${ABA.map(([k,t,n])=>`<button class="${LISTA===k?'on':''}" onclick="LISTA='${k}';desenhar()">${t}<br><small>${n}</small></button>`).join('')}</div>`;
+ if(LISTA==='fazer')h+=(fazer.map(cartaoVideo).join('')||'<div class="vazio">Nada esperando imagem.</div>')+`<button class="sec" style="width:100%;margin-top:6px" onclick="novo()">＋ Novo vídeo</button>`;
+ if(LISTA==='prontos')h+=shortsFila()+manual.map(cartaoShort).join('')+prontos.map(cartaoVideo).join('')||'<div class="vazio">Nada pronto no momento.</div>';
+ if(LISTA==='arquivo'){h+=arq.map(cartaoVideo).join('')||'<div class="vazio">Arquivo vazio.</div>';
+  if(lixoV.length||lixoS.length)h+=`<details class="card"><summary>🗑 Lixeira (${lixoV.length+lixoS.length})</summary>${lixoV.map(v=>`<div class="lg">${esc(semSH(v.titulo))}<small><button class="sec" onclick="restaurar('video','${v.id}')">Restaurar</button></small></div>`).join('')}${lixoS.map(s=>`<div class="lg">${esc(s.titulo)}<small><button class="sec" onclick="restaurar('short','${s.id}')">Restaurar</button></small></div>`).join('')}</details>`}
+ return h}
+function excluir(tipo,id){const x=tipo==='short'?SH.find(s=>s.id===id):V.find(v=>v.id===id);if(!x)return;const cod=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);
+ const o=document.createElement('div');o.className='dlg';o.innerHTML=`<div class="card"><b>Excluir este vídeo?</b><p>${esc(semSH(x.titulo))}</p><p class="sf">Ele vai para a Lixeira (aba Arquivo) e dá para restaurar.</p><p class="sf">Para confirmar, digite o código:</p><div class="cod">${cod}</div><input inputmode="numeric" maxlength="4" autocomplete="off"><div class="row"><button class="sec">Cancelar</button><button class="perigo" disabled>Excluir</button></div></div>`;
+ document.body.appendChild(o);const inp=o.querySelector('input'),[nao,sim]=o.querySelectorAll('button');inp.oninput=()=>sim.disabled=inp.value.trim()!==cod;nao.onclick=()=>o.remove();
+ sim.onclick=async()=>{sim.disabled=true;try{await api(tipo==='short'?{acao:'excluirShort',short:id}:{acao:'excluir',id})}catch(e){o.remove();return}o.remove();SUMIU.add(id);if(cur&&cur.id===id)cur=null;if(tipo==='short')x.estado='excluido';else x.excluido=true;desenhar()}}
+async function restaurar(tipo,id){await api(tipo==='short'?{acao:'restaurarShort',short:id}:{acao:'restaurar',id});SUMIU.delete(id);const x=tipo==='short'?SH.find(s=>s.id===id):V.find(v=>v.id===id);if(x){if(tipo==='short')x.estado='manual';else x.excluido=false}desenhar()}
+async function jaPostei(id,v){if(v&&!confirm('Mover para o Arquivo como já postado?'))return;await api({acao:'arquivar',id,v});const x=V.find(y=>y.id===id);if(x)x.arquivado=v;desenhar()}
 function shortsFila(){const SQ=SH.filter(s=>s.estado==='agendado').sort((a,b)=>a.publicarEm<b.publicarEm?-1:1);if(!SQ.length)return '';const f=d=>new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});return `<div class="card"><b>📅 Shorts na fila</b>`+SQ.map(s=>`<div style="border-top:1px solid #243049;padding:10px 0"><div>${s.estado==='publicado'?'✅':'⏳'} <b>${esc(s.titulo)}</b></div><small style="color:var(--sf)">${s.estado==='publicado'?`<a style="color:var(--az)" href="${esc(s.link)}">publicado · abrir no YouTube</a>`:'sai em '+f(s.publicarEm)}</small><div class="row" style="margin-top:6px"><button class="sec" onclick="verShort('${s.id}',this)">▶ Ver vídeo</button>${s.estado==='agendado'?`<button class="sec" onclick="shortAgora('${s.id}')">Publicar agora</button>`:''}</div><div id="sv-${s.id}"></div></div>`).join('')+`</div>`}
 function verShort(id,b){const d=document.getElementById('sv-'+id);if(d.innerHTML){d.innerHTML='';b.textContent='▶ Ver vídeo';return}d.innerHTML=`<video controls playsinline preload="metadata" style="width:100%;max-width:300px;margin-top:6px;border-radius:8px" src="/prev/${id}.mp4?v=21"></video>`;b.textContent='✕ Fechar'}
 async function shortAgora(id){if(confirm('Publicar este Short agora?')){await api({acao:'shortAgora',short:id});alert('Publicando… leva uns 2 min')}}
-function desenhar(){const a=$('#app');if(!cur){a.innerHTML=shortsHtml()+`<button style="width:100%" onclick="novo()">＋ Novo vídeo</button>`+(V.length?V.map(v=>`<div class="card vid" onclick="abrir('${v.id}')"><div><b>${esc(v.titulo||'(sem título)')}</b><br><small style="color:var(--sf)">#${v.num} ${v.aguardando?'· 👀 aguardando você':''}</small></div><span class="tag">${ETAPAS[v.etapa]||v.etapa}</span></div>`).join(''):'<div class="vazio">Nenhum vídeo ainda. Cole o roteiro do seu roteirista.</div>');return}
+function desenhar(){const a=$('#app');if(!cur){a.innerHTML=listaHtml();return}
  const v=cur;let h=`<div class="row" style="margin-bottom:6px"><button class="sec" onclick="cur=null;desenhar()">‹ Vídeos</button><span class="tag" style="text-align:center;align-self:center">${ETAPAS[v.etapa]||v.etapa}</span></div>`;
  if(v.aguardando)h+=`<div class="alerta">👀 <b>${esc(v.aguardando)}</b><br><button class="ok" style="margin-top:8px;width:100%" onclick="liberar()">Está bom, pode seguir</button></div>`;
  h+=`<div class="abas">${['roteiro','edicao','video'].map(t=>`<button class="${aba===t?'on':''}" onclick="aba='${t}';desenhar()">${{roteiro:'Roteiro',edicao:'Edição',video:'Vídeo'}[t]}</button>`).join('')}</div>`;
@@ -62,7 +97,7 @@ function desenhar(){const a=$('#app');if(!cur){a.innerHTML=shortsHtml()+`<button
  if(v.link)h+=`<div class="card">✅ Publicado: <a style="color:var(--az)" href="${esc(v.link)}">${esc(v.link)}</a></div>`;
  else if(v.formato==='short')h+=`<div class="card">📱 Este é um Short. Não sai sozinho: me peça para publicar.</div>`;
  else h+=`<div class="card"><label><input type="checkbox" style="width:auto" id="p7" ${v.publicar7h?'checked':''} onchange="salvar7()"> Publicar sozinho às 7h se estiver pronto e aprovado</label><button class="ok" style="margin-top:8px" onclick="publicar()" ${v.etapa==='pronto'?'':'disabled'}>🚀 Aprovar e publicar agora</button>${v.etapa==='pronto'?'':'<small style="color:var(--sf)">Libera quando o vídeo estiver pronto.</small>'}</div>`}
- h+=`<button class="sec" style="margin-top:14px" onclick="apagar()">Apagar vídeo</button>`;a.innerHTML=h}
+ h+=`<button class="sec" style="margin-top:14px" onclick="excluir('video',cur.id)">🗑 Excluir vídeo</button>`;a.innerHTML=h}
 const COR=c=>{const ok=!!((c.imgs&&c.imgs.length)||c.img)&&!(c.falta&&!c.faltaOk);if(ok)return['cv','🟩 Imagem pronta'];if(c.textoEdicao)return['cz','🟦 Eu faço na edição'];return['ca','🟨 Você faz (imagem)']};
 function mapaCenas(v){const s=v.storyboard||[];if(!s.length)return '';const tem=c=>!!((c.imgs&&c.imgs.length)||c.img)&&!(c.falta&&!c.faltaOk);
  const cc=s.map(c=>COR(c)[0]),n=cc.filter(x=>x==='cv').length,f=cc.filter(x=>x==='ca').length,zz=cc.filter(x=>x==='cz').length;
@@ -98,7 +133,7 @@ if(L.length>N)s+=`<div style="margin:8px 0;padding:8px;border-radius:8px;border:
 return s}
 function cpSeq(n,i){const c=cur.storyboard.find(x=>x.n===n);const t=c.sequencia[i].prompt;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('Prompt '+(i+1)+' copiado!'),()=>prompt('Copie:',t))}
 const EVID=u=>/\.(mp4|mov|webm|m4v)(\?|$)/i.test(u||'');
-function abrir(id){cur=V.find(v=>v.id===id);aba=cur.aguardando&&(cur.storyboard||[]).length?'edicao':'roteiro';desenhar()}
+function abrir(id){cur=V.find(v=>v.id===id);aba=(cur.storyboard||[]).length&&!PUB(cur)?'edicao':'roteiro';desenhar()}
 async function novo(){const t=prompt('Título do vídeo');if(!t)return;cur=await api({acao:'novo',titulo:t});await carregar();abrir(cur.id)}
 async function salvar(){await api({acao:'salvar',id:cur.id,titulo:$('#f-t').value,capaTexto:$('#f-c').value,descricao:$('#f-d').value,roteiro:$('#f-r').value});await carregar();alert('Salvo')}
 async function salvar7(){await api({acao:'salvar',id:cur.id,publicar7h:$('#p7').checked});carregar()}
@@ -106,7 +141,6 @@ async function aprovar(){await salvar();await api({acao:'aprovar',id:cur.id});ca
 async function liberar(){await api({acao:'liberar',id:cur.id});carregar()}
 async function corrigir(n){const t=n?prompt('O que corrigir na cena '+n+'?'):$('#fb').value;if(!t)return;await api({acao:'feedback',id:cur.id,txt:t,cena:n});carregar()}
 async function publicar(){if(confirm('Publicar este vídeo agora?')){await api({acao:'publicar',id:cur.id});carregar()}}
-async function apagar(){if(confirm('Apagar este vídeo?')){await api({acao:'apagar',id:cur.id});cur=null;carregar()}}
 function subir(i){const f=i.files[0];if(!f)return;if(f.size>3e6)return alert('Arquivo grande demais (máx ~3 MB)');const r=new FileReader();r.onload=async()=>{await api({acao:'upload',id:cur.id,nome:f.name,base64:r.result.split(',')[1]});carregar()};r.readAsDataURL(f)}
 document.addEventListener('focusin',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))foco=true});document.addEventListener('focusout',()=>{foco=false});
 carregar();setInterval(carregar,20000);
