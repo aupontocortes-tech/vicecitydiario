@@ -7,7 +7,7 @@
 import crypto from 'crypto';
 import { OWNER } from './canais.js';
 import { headersGithub, senhaCorreta } from './config.js';
-import { pontuar, bombando, temas, VERSAO } from '../lib/radar.js';
+import { pontuar, bombando, temas, VERSAO, PERIODOS } from '../lib/radar.js';
 
 const REPO = 'vicecitydiario';
 const REDIRECT = 'https://vicecitydiario-5aof.vercel.app/api/google-callback';
@@ -372,12 +372,21 @@ async function buscarCanais(texto, tk) {
 }
 
 async function videosDoCanal(id, tk) {
-  const p = await J_(`${YT}/playlistItems?part=contentDetails&playlistId=UU${id.slice(2)}&maxResults=50`, tk);
-  const ids = (p.items || []).map((i) => i.contentDetails.videoId);
-  if (!ids.length) return [];
-  const v = await J_(`${YT}/videos?part=snippet,contentDetails,statistics&id=${ids.join(',')}`, tk);
-  return (v.items || []).map((x) => ({ id: x.id, titulo: x.snippet.title, canal: id, publicado: x.snippet.publishedAt,
-    dur: segundos_(x.contentDetails.duration), views: Number(x.statistics?.viewCount || 0) })).filter((x) => x.dur > 0); // 0 = live ou estreia que ainda não aconteceu
+  const todos = [];
+  let pagina = '';
+  // lê até passar de 30 dias (no máximo 150 vídeos por canal)
+  for (let n = 0; n < 3; n++) {
+    const p = await J_(`${YT}/playlistItems?part=contentDetails&playlistId=UU${id.slice(2)}&maxResults=50${pagina}`, tk);
+    const ids = (p.items || []).map((i) => i.contentDetails.videoId);
+    if (!ids.length) break;
+    const v = await J_(`${YT}/videos?part=snippet,contentDetails,statistics&id=${ids.join(',')}`, tk);
+    todos.push(...(v.items || []).map((x) => ({ id: x.id, titulo: x.snippet.title, canal: id, publicado: x.snippet.publishedAt,
+      dur: segundos_(x.contentDetails.duration), views: Number(x.statistics?.viewCount || 0) })).filter((x) => x.dur > 0)); // 0 = live ou estreia que ainda não aconteceu
+    const ultimo = p.items.at(-1)?.contentDetails.videoPublishedAt;
+    if (!p.nextPageToken || (ultimo && Date.now() - Date.parse(ultimo) > 31 * 864e5)) break;
+    pagina = `&pageToken=${p.nextPageToken}`;
+  }
+  return todos;
 }
 
 async function medirRadar(meu, tk) {
@@ -392,7 +401,8 @@ async function medirRadar(meu, tk) {
   if (meu.seguidos.length && meu.seguidos.every((s) => s.erro)) throw falha(502, 'O YouTube não respondeu agora. Tente de novo mais tarde.');
   meu.seguidos = meu.seguidos.map((s) => ({ ...s, ...cartoes.find((c) => c.id === s.id) }));
   const p = pontuar(todos);
-  return { ...meu, em: Date.now(), versao: VERSAO, bombando: bombando(p), temas: temas(p) };
+  return { ...meu, em: Date.now(), versao: VERSAO, bombando: bombando(p), temas: temas(p),
+    periodos: Object.fromEntries(PERIODOS.map((d) => [d, { bombando: bombando(p, d), temas: temas(p, d) }])) };
 }
 
 async function radar(req, res) {

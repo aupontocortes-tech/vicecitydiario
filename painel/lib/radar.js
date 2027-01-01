@@ -15,7 +15,10 @@ const REGRAS = {
 };
 
 /** Mude quando a conta mudar: o resultado guardado com outra versão é refeito na hora. */
-export const VERSAO = 2;
+export const VERSAO = 3;
+/** Filtros por data de postagem da tela: 24 horas, 7 dias e 30 dias. */
+export const PERIODOS = [1, 7, 30];
+const porHora = (v) => v.views / Math.max(1, v.idade * 24);
 
 const mediana = (l) => { const a = [...l].sort((x, y) => x - y), m = a.length >> 1; return a.length ? (a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2) : null; };
 const formato = (v) => (v.dur <= REGRAS.curto ? 'short' : 'longo');
@@ -34,14 +37,16 @@ export function pontuar(videos, agora = Date.now()) {
   return out;
 }
 
-export function bombando(pontuados) {
+/** Sem "dias": a lista padrão (14 dias, usada no aviso do app). Com 1 dia: tudo que é novo, pelo ritmo de views. */
+export function bombando(pontuados, dias) {
+  const hoje = dias === 1, janela = dias || REGRAS.janela;
   return pontuados
-    .filter((v) => v.vezes && v.views >= REGRAS.minViews && v.idade <= REGRAS.janela
-      && (v.vezes >= REGRAS.estouro || (v.idade <= 2 && v.vezes >= REGRAS.subindo)))
-    .sort((a, b) => b.vezes / Math.sqrt(b.idade + 1) - a.vezes / Math.sqrt(a.idade + 1))
+    .filter((v) => v.idade <= janela && (hoje ? v.views >= 100
+      : v.vezes && v.views >= REGRAS.minViews && (v.vezes >= REGRAS.estouro || (v.idade <= 2 && v.vezes >= REGRAS.subindo))))
+    .sort(hoje ? (a, b) => porHora(b) - porHora(a) : (a, b) => b.vezes / Math.sqrt(b.idade + 1) - a.vezes / Math.sqrt(a.idade + 1))
     .slice(0, 15)
-    .map(({ id, titulo, canal, publicado, views, formato: f, normal, vezes }) => ({
-      id, titulo, canal, publicado, views, formato: f, normal: Math.round(normal), vezes: Math.round(vezes * 10) / 10, subindo: vezes < REGRAS.estouro }));
+    .map((v) => ({ id: v.id, titulo: v.titulo, canal: v.canal, publicado: v.publicado, views: v.views, formato: v.formato, porHora: Math.round(porHora(v)),
+      normal: v.normal && Math.round(v.normal), vezes: v.vezes && Math.round(v.vezes * 10) / 10, subindo: v.vezes >= REGRAS.subindo && v.vezes < REGRAS.estouro }));
 }
 
 const VAZIAS = new Set(`a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela para pra com sem sob sobre entre ate e ou mas que se como quando onde quem qual quais porque por
@@ -61,8 +66,9 @@ const limpa = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerC
 const bonito = (t) => t.split(' ').map((p) => (p.length > 3 && p === p.toUpperCase() ? p[0] + p.slice(1).toLowerCase() : p)).join(' ').replace(/^./, (c) => c.toUpperCase());
 
 /** Assuntos (1 ou 2 palavras) que se repetem nos títulos e rendem acima do normal. */
-export function temas(pontuados) {
-  const usados = pontuados.filter((v) => v.vezes && v.idade <= REGRAS.janelaTema && (v.idade >= 2 || v.vezes >= 1));
+export function temas(pontuados, dias) {
+  const hoje = dias === 1, minimo = dias && dias <= 7 ? 2 : 3;
+  const usados = pontuados.filter((v) => hoje ? v.idade <= 1 : v.vezes && v.idade <= (dias || REGRAS.janelaTema) && (v.idade >= 2 || v.vezes >= 1));
   const mapa = new Map();
   for (const v of usados) {
     const vistos = new Set();
@@ -84,13 +90,13 @@ export function temas(pontuados) {
   }
   const bons = [...mapa.entries()].map(([chave, t]) => {
     const canais = new Set(t.videos.map((v) => v.canal)).size;
-    return { chave, tema: Object.entries(t.formas).sort((a, b) => b[1] - a[1])[0][0], n: t.videos.length, canais, vezes: mediana(t.videos.map((v) => v.vezes)), videos: t.videos };
-  }).filter((t) => t.n >= 3 && t.vezes >= 1.3 && (t.canais >= 2 || t.n >= 4))
+    return { chave, tema: Object.entries(t.formas).sort((a, b) => b[1] - a[1])[0][0], n: t.videos.length, canais, vezes: mediana(t.videos.map((v) => v.vezes || 0)), porHora: mediana(t.videos.map(porHora)), videos: t.videos };
+  }).filter((t) => t.n >= minimo && (hoje || t.vezes >= 1.3) && (t.canais >= 2 || t.n >= minimo + 1))
     // rende sempre, não só num vídeo que estourou sozinho
-    .filter((t) => t.videos.filter((v) => v.vezes >= 1.2).length >= t.n * 0.6)
+    .filter((t) => hoje || t.videos.filter((v) => v.vezes >= 1.2).length >= t.n * 0.6)
     // um assunto precisa ser parte do nicho, não o nicho inteiro
     .filter((t) => t.n <= Math.max(6, usados.length * 0.35))
-    .sort((a, b) => b.vezes * Math.log2(b.n + 1) * (b.canais > 1 ? 1.3 : 1) - a.vezes * Math.log2(a.n + 1) * (a.canais > 1 ? 1.3 : 1));
+    .sort((a, b) => (hoje ? b.porHora : b.vezes) * Math.log2(b.n + 1) * (b.canais > 1 ? 1.3 : 1) - (hoje ? a.porHora : a.vezes) * Math.log2(a.n + 1) * (a.canais > 1 ? 1.3 : 1));
   const fim = [];
   for (const t of bons) {
     const ids = new Set(t.videos.map((v) => v.id));
@@ -98,6 +104,6 @@ export function temas(pontuados) {
     if (!repetido) fim.push(t);
     if (fim.length === 6) break;
   }
-  return fim.map((t) => ({ tema: bonito(t.tema), n: t.n, canais: t.canais, vezes: Math.round(t.vezes * 10) / 10,
-    exemplos: t.videos.filter((v) => v.vezes >= 1).sort((a, b) => b.vezes - a.vezes).slice(0, 3).map((v) => ({ id: v.id, titulo: v.titulo, canal: v.canal, views: v.views, vezes: Math.round(v.vezes * 10) / 10 })) }));
+  return fim.map((t) => ({ tema: bonito(t.tema), n: t.n, canais: t.canais, vezes: Math.round(t.vezes * 10) / 10, porHora: Math.round(t.porHora),
+    exemplos: t.videos.filter((v) => hoje || v.vezes >= 1).sort((a, b) => hoje ? porHora(b) - porHora(a) : b.vezes - a.vezes).slice(0, 3).map((v) => ({ id: v.id, titulo: v.titulo, canal: v.canal, views: v.views, porHora: Math.round(porHora(v)), vezes: v.vezes && Math.round(v.vezes * 10) / 10 })) }));
 }
