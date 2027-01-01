@@ -27,3 +27,4 @@ data | tipo | título | id
 2026-12-29 | 2 | How to Find GTA 6's Secret Wrestling Match 🤼 | (id após postar)
 2026-12-30 | 2 | How to Find Aliens in GTA 6: Secret UFO Quest 👽 | (id após postar)
 2026-12-31 | 2 | How to Beat Satan in GTA 6: Secret Boss 😈 | (id após postar)
+2027-01-01 | 2 | Where to Find GTA 6's Secret Cop Shotgun 🚔 | (id após postar)
