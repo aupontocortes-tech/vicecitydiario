@@ -60,7 +60,7 @@ function cartaoVideo(v){const sb=v.storyboard||[];const tem=sb.filter(c=>(c.imgs
 function cartaoShort(s){return `<div class="card item"><div class="topo"><img class="capa" src="/prev/${esc(s.id)}.jpg" alt="" onerror="this.style.visibility='hidden';const a=this.parentNode.querySelector('a');a.textContent='sem capa';a.removeAttribute('href')"><div class="nome"><small>${s.ordem?'Nº '+s.ordem+' · ':''}Short para você publicar</small><b>${esc(s.titulo)}</b><a href="/prev/${esc(s.id)}.jpg" download="capa-${esc(s.id)}.jpg">⬇ Baixar capa</a></div></div>
  <div class="acoes"><button class="sec" onclick="verShort('${s.id}',this)">▶ Ver vídeo</button><button onclick="shortAgora('${s.id}')">Publicar</button><button class="lixo" aria-label="Excluir" onclick="excluir('short','${s.id}')">🗑</button></div><div id="sv-${s.id}"></div></div>`}
 function listaHtml(){const vivos=V.filter(v=>!v.excluido&&!SUMIU.has(v.id));
- const fazer=vivos.filter(v=>!PUB(v)&&!PRONTO(v)),prontos=vivos.filter(PRONTO),arq=vivos.filter(PUB);
+ const fazer=vivos.filter(v=>!PUB(v)&&!PRONTO(v)),prontos=vivos.filter(v=>PRONTO(v)&&!v.shortId),arq=vivos.filter(PUB);
  const manual=SH.filter(s=>s.estado==='manual'&&!SUMIU.has(s.id)).sort((a,b)=>(a.ordem||999)-(b.ordem||999)||a.id.localeCompare(b.id));
  const lixoV=V.filter(v=>v.excluido),lixoS=SH.filter(s=>s.estado==='excluido');
  const ABA=[['fazer','🖼 Para fazer',fazer.length],['prontos','✅ Prontos',prontos.length+manual.length],['arquivo','📦 Arquivo',arq.length]];
