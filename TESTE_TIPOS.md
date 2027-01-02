@@ -28,3 +28,4 @@ data | tipo | título | id
 2026-12-30 | 2 | How to Find Aliens in GTA 6: Secret UFO Quest 👽 | (id após postar)
 2026-12-31 | 2 | How to Beat Satan in GTA 6: Secret Boss 😈 | (id após postar)
 2027-01-01 | 2 | Where to Find GTA 6's Secret Cop Shotgun 🚔 | (id após postar)
+2027-01-02 | 2 | GTA 6 Abandoned Yacht: Secret Gun Underneath 🛥️ | (id após postar)
